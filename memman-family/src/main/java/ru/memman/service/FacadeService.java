@@ -1,7 +1,6 @@
 package ru.memman.service;
 
 
-import ru.memman.dtos.ContactDto;
 import ru.memman.dtos.FamilyDirective;
 import ru.memman.dtos.FamilyMemberDto;
 import ru.memman.dtos.TokenUser;
@@ -9,6 +8,7 @@ import ru.memman.entity.*;
 import ru.memman.enums.*;
 import ru.memman.repository.FamilyRepo;
 import ru.memman.repository.FamilyRepository;
+import ru.memman.repository.GuardRepository;
 import ru.memman.repository.MemberRepository;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
@@ -29,6 +29,7 @@ public class FacadeService implements SimpleFamilyService {
     private final DirectiveService directiveService;
     private final MemberRepository memberRepository;
     private final FamilyRepository familyRepository;
+    private final GuardRepository guardRepository;
     private final SendAndFormService sendAndFormService;
     private final FamilyMemberLinkService familyMemberLinkService;
 
@@ -39,7 +40,7 @@ public class FacadeService implements SimpleFamilyService {
                          DirectiveService directiveService,
                          MemberRepository memberRepository,
                          FamilyRepository familyRepository,
-                         SendAndFormService sendAndFormService,
+                         GuardRepository guardRepository, SendAndFormService sendAndFormService,
                          FamilyMemberLinkService familyMemberLinkService) {
         this.familyRepo = familyRepo;
         this.memberService = memberService;
@@ -48,6 +49,7 @@ public class FacadeService implements SimpleFamilyService {
         this.directiveService = directiveService;
         this.memberRepository = memberRepository;
         this.familyRepository = familyRepository;
+        this.guardRepository = guardRepository;
         this.sendAndFormService = sendAndFormService;
         this.familyMemberLinkService = familyMemberLinkService;
     }
@@ -60,7 +62,7 @@ public class FacadeService implements SimpleFamilyService {
 
         ShortFamilyMember mainMember;
         FamilyMemberDto mainDto = mainDirective.getFamilyMemberDto();
-        Localisation localisation=(mainDto.getLocalisation()==null)?Localisation.RU:mainDto.getLocalisation();
+        Localisation localisation = (mainDto.getLocalisation() == null) ? Localisation.RU : mainDto.getLocalisation();
         if (mainDirective.getOperation() != KafkaOperation.ADD)
             mainMember = memberService.findMemberWithPrimeFamily(UUID.fromString(mainDirective.getPerson())).orElseThrow(() -> new RuntimeException("Person not found"));
         else mainMember = memberService.addFamilyMember(mainDto);
@@ -68,15 +70,15 @@ public class FacadeService implements SimpleFamilyService {
         UUID possibleId;
         Optional<Family> possiblePrime;
         Changing changing = new Changing();
-        Optional<Guard> guardFromDirective = guardService.findGuard(mainDirective.getTokenUser());
+        Optional<Guard> guardFromDirective = guardRepository.findGuardWithLinkingPerson(mainDirective.getTokenUser());
         log.info("finding guard is exist: {}", guardFromDirective.isPresent() ? guardFromDirective.get().getTokenUser() : "not linking user");
-        UserRole role=UserRole.SIMPLE_USER;
+        UserRole role = UserRole.SIMPLE_USER;
         if (guardFromDirective.isEmpty()
                 && mainMember.getCreator() != null
                 && !mainMember.getCreator().isBlank()
                 && Objects.equals(mainMember.getCreator(), mainDirective.getTokenUser()))
             guardFromDirective = Optional.of(Guard.builder().id(null).tokenUser(mainMember.getCreator()).linkedPerson(mainMember).localisation(Localisation.RU).build());
-        else if (guardFromDirective.isPresent()) role=guardFromDirective.get().getUserRole();
+        else if (guardFromDirective.isPresent()) role = guardFromDirective.get().getUserRole();
         Set<Family> familyToRemove = new HashSet<>();
         Set<ShortFamilyMember> ancestors;
         Set<ShortFamilyMember> potentialBloodBrothers;
@@ -89,7 +91,7 @@ public class FacadeService implements SimpleFamilyService {
         if (mainDirective.getOperation() == KafkaOperation.RENAME) {
             log.info("changing member with uuid: {}", mainMember.getUuid().toString());
             if (mainMember.getCheckStatus() == CheckStatus.MODERATE
-                    && role!=UserRole.ADMIN&&role!=UserRole.MANAGER) {
+                    && role != UserRole.ADMIN && role != UserRole.MANAGER) {
                 log.warn("Попытка изменения человека находящимся под голосованием или модерацией");
                 sendAndFormService.sendAttentionToUser(mainDirective.getTokenUser(), mainMember.getFullName(), null, Attention.MODERATE, localisation);
 // тут нужен откат в storage модуль и смена статуса там на Moderate
@@ -107,7 +109,7 @@ public class FacadeService implements SimpleFamilyService {
                 ancestors = memberService.getAllAncestors(mainMember);
                 topAncestors = ancestors.stream().filter(x -> x.getAncestors() == null || x.getAncestors().isBlank()).collect(Collectors.toSet());
             }
-            if (role==UserRole.ADMIN||role==UserRole.MANAGER
+            if (role == UserRole.ADMIN || role == UserRole.MANAGER
                     || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelEdit(), mainMember, guardFromDirective, topAncestors)) {
                 changing.setChangeIsPresent(true);
                 changing.setChangingMain(!Objects.equals(mainMember.getUuid(), mainDto.getUuid()));
@@ -118,7 +120,7 @@ public class FacadeService implements SimpleFamilyService {
                 log.info("CHANGING_STATUS_1: {}", changing);
 
                 if (changing.getChangingFather().ordinal() > 4 || changing.getChangingMother().ordinal() > 4) {
-                    if (role==UserRole.ADMIN||role==UserRole.MANAGER
+                    if (role == UserRole.ADMIN || role == UserRole.MANAGER
                             || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelRemove(), mainMember, guardFromDirective, topAncestors)) {
                         primeFamily = familyService.changeFamilyByRemoveParentLink(changing, primeFamily, mainMember, mainDto);
                     } else throw new RuntimeException("Haven't rights to change/remove parents");
@@ -142,7 +144,14 @@ public class FacadeService implements SimpleFamilyService {
                     if (possiblePrime.isPresent()) {
                         log.info("new prime family is found");
                         potentialBloodBrothers = possiblePrime.get().getChildren();
-                        if (mainDirective.getTokenUser().equals("moderator") || checkFamilyForGuard(changing, possiblePrime.get(), guardFromDirective, potentialBloodBrothers)) {
+                        boolean mayBeParents = false;
+                        if (role == UserRole.VIP || role == UserRole.LINKED_USER) {
+                            UUID linkUser = guardFromDirective.get().getLinkedPerson().getUuid();
+                            mayBeParents = potentialBloodBrothers.stream()
+                                    .anyMatch(x -> (x.getFatherUuid() != null && Objects.equals(x.getFatherUuid(), linkUser))
+                                            || (x.getMotherUuid() != null && Objects.equals(x.getMotherUuid(), linkUser)));
+                        }
+                        if (role == UserRole.ADMIN || role == UserRole.MANAGER || mayBeParents || checkFamilyForGuard(changing, possiblePrime.get(), guardFromDirective, potentialBloodBrothers)) {
                             log.info("ID donor: {}", primeFamily.getId());
                             log.info("ID found: {}", possiblePrime.get().getId());
                             familyService.mergeFamilies(primeFamily, possiblePrime.get(), FamilyLevel.PRIMARY);
@@ -218,7 +227,14 @@ public class FacadeService implements SimpleFamilyService {
                     if (possiblePrime.isPresent()) {
                         log.info("prime family is found");
                         potentialBloodBrothers = possiblePrime.get().getChildren();
-                        if (role==UserRole.ADMIN||role==UserRole.MANAGER || checkFamilyForGuard(changing, possiblePrime.get(), guardFromDirective, potentialBloodBrothers)) {
+                        boolean mayBeParents = false;
+                        if (role == UserRole.VIP || role == UserRole.LINKED_USER) {
+                            UUID linkUser = guardFromDirective.get().getLinkedPerson().getUuid();
+                            mayBeParents = potentialBloodBrothers.stream()
+                                    .anyMatch(x -> (x.getFatherUuid() != null && Objects.equals(x.getFatherUuid(), linkUser))
+                                            || (x.getMotherUuid() != null && Objects.equals(x.getMotherUuid(), linkUser)));
+                        }
+                        if (role == UserRole.ADMIN || role == UserRole.MANAGER || mayBeParents || checkFamilyForGuard(changing, possiblePrime.get(), guardFromDirective, potentialBloodBrothers)) {
                             log.info("check successful happened");
 //                            mainMember.setFamilyWhereChild(possiblePrime.get());
                             primeFamily = possiblePrime.get();
@@ -444,6 +460,7 @@ public class FacadeService implements SimpleFamilyService {
         } else
             return directiveGuard.isPresent() && familyGuard.contains(UUID.fromString(directiveGuard.get().getTokenUser()));
     }
+
     public Localisation getLocalisationFromString(String localisation) {
         if (localisation == null) return Localisation.RU;
         for (Localisation loc :
@@ -456,6 +473,7 @@ public class FacadeService implements SimpleFamilyService {
     @Transactional
     public CheckStatus addGuardByLink(FamilyMemberDto familyMemberDto, TokenUser tokenUser) {
         String token = (String) tokenUser.getClaims().get("sub");
+        String nick = tokenUser.getNickName();
         Localisation localisation = getLocalisationFromString((String) tokenUser.getClaims().get("locale"));
         if (tokenUser.getRoles().contains(UserRole.LINKED_USER.getNameSSO())) {
             log.warn("this user is already linked");
@@ -472,8 +490,8 @@ public class FacadeService implements SimpleFamilyService {
                 throw new RuntimeException("person is under voting or moderate. Try linking later");
             }
             case UNCHECKED -> {
-                guardService.creatLinkingGuard(shortFamilyMember, token, localisation);
-                sendAndFormService.sendContactRelativeStatus(List.of(ContactDto.builder().ownerId(token).build()));
+                guardService.creatLinkingGuard(shortFamilyMember, token, nick, localisation, true);
+//                sendAndFormService.sendContactRelativeStatus(List.of(ContactDto.builder().ownerId(token).build()));
                 return CheckStatus.LINKED;
             }
             default -> {
@@ -485,10 +503,11 @@ public class FacadeService implements SimpleFamilyService {
                         .directiveKeeper(shortFamilyMember.getUuid())
                         .directiveMembers(new HashSet<>())
                         .created(new Timestamp(System.currentTimeMillis()))
-                        .info(tokenUser.getUsername())
+                        .info(nick)
                         .tokenUser(token)
                         .localisation(Objects.requireNonNullElse(familyMemberDto.getLocalisation(), Localisation.RU))
                         .switchPosition(SwitchPosition.BIRTH)
+                        .logNameUser(tokenUser.getUsername())
                         .build();
                 directiveService.checkSaveAndSendVotingDirective(List.of(directive));
                 sendAndFormService.formDirectiveToStorageForChangeStatus(token, shortFamilyMember.getUuid().toString(), null, KafkaOperation.RENAME, null, CheckStatus.MODERATE);

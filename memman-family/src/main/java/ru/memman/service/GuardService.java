@@ -73,7 +73,8 @@ public class GuardService implements SimpleFamilyService {
                     guard.get().setLocalisation(onlineUserDto.getLocalisation());
                     guardRepository.updateGuard(guard.get());
                 }
-                if (onlineUserDto.getPriorityRole()!=guard.get().getUserRole()) guard.get().setUserRole(onlineUserDto.getPriorityRole());
+                if (onlineUserDto.getPriorityRole() != guard.get().getUserRole())
+                    guard.get().setUserRole(onlineUserDto.getPriorityRole());
                 if (member.getUuid() != null && !Objects.equals(member.getUuid().toString(), onlineUserDto.getLinkExternId()))
                     onlineUserDto.setLinkExternId(member.getUuid().toString());
                 if (member.getLastUpdate() != null && !Objects.equals(member.getLastUpdate(), onlineUserDto.getLastUpdate()))
@@ -107,7 +108,7 @@ public class GuardService implements SimpleFamilyService {
     }
 
     @Transactional
-    public void creatLinkingGuard(ShortFamilyMember shortFamilyMember, String token, Localisation localisation) {
+    public void creatLinkingGuard(ShortFamilyMember shortFamilyMember, String token, String nick, Localisation localisation, boolean free) {
         Guard guard = creatGuard(shortFamilyMember, token, localisation);
         memberService.addGuardToMemberByLinking(shortFamilyMember, guard);
         memberService.addGuardToMemberKin(shortFamilyMember, guard);
@@ -127,12 +128,18 @@ public class GuardService implements SimpleFamilyService {
         memberRepository.flush();
         log.info("New linking guard is created");
         sendAndFormService.formDirectiveToStorageForChangeStatus(token, shortFamilyMember.getUuid().toString(), SwitchPosition.FATHER, KafkaOperation.RENAME, changingStatus, CheckStatus.CHECKED);
-        sendAndFormService.sendAttentionToUser(token, shortFamilyMember.getFullName(), shortFamilyMember, Attention.LINK, localisation);
+        if (free)
+            sendAndFormService.sendAttentionToUser(token, shortFamilyMember.getFullName(), shortFamilyMember, Attention.LINK, localisation);
+        else
+            sendAndFormService.sendMultiAttention(token, shortFamilyMember.getFullName(), null, null, Subject.LINK_POSITIVE, SwitchPosition.BIRTH, localisation, getMaxLevelGuards(shortFamilyMember, false));
+
         inline.add(OnlineUserDto.builder()
                 .externUuid(guard.getTokenUser())
                 .sendOver(true)
                 .online(true)
+                .localisation(localisation)
                 .priorityRole(UserRole.LINKED_USER)
+                .nickName(nick)
                 .lastUpdate(new Timestamp(System.currentTimeMillis()))
                 .secretLevelEmail(shortFamilyMember.getShortFamilyMemberInfo().get(0).getSecretLevelEmail())
                 .secretLevelPhone(shortFamilyMember.getShortFamilyMemberInfo().get(0).getSecretLevelPhone())
@@ -195,8 +202,9 @@ public class GuardService implements SimpleFamilyService {
             }
     }
 
-    public Set<String> getMaxLevelGuards(ShortFamilyMember member) {
-        if (member.getLinkGuard() != null && !member.getLinkGuard().isBlank()) return Set.of(member.getLinkGuard());
+    public Set<String> getMaxLevelGuards(ShortFamilyMember member, boolean withPerson) {
+        if (withPerson && member.getLinkGuard() != null && !member.getLinkGuard().isBlank())
+            return Set.of(member.getLinkGuard());
         if (member.getActiveGuard() != null && !member.getActiveGuard().isBlank())
             return getAllUuidFromInfo(member.getActiveGuard()).stream().filter(Objects::nonNull).map(UUID::toString).collect(Collectors.toSet());
         if (member.getLogicGuard() != null && !member.getLogicGuard().isBlank())
@@ -253,12 +261,11 @@ public class GuardService implements SimpleFamilyService {
         Set<ShortFamilyMember> topAnc = memberService.getAllTopAncestors(member);
         memberService.getExtendedTopAncestors(topAnc);
         Set<UUID> guards = memberService.getGeneticTreeGuards(topAnc, false);
-        if (!guards.isEmpty()) {
+        if (!guards.isEmpty() && guards.size() > 1) {
             List<ContactDto> familyContactList = new ArrayList<>();
             for (UUID guard :
                     guards) {
                 familyContactList.add(ContactDto.builder().ownerId(guard.toString()).build());
-
             }
             sendAndFormService.sendContactRelativeStatus(familyContactList);
         }

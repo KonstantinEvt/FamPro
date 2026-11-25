@@ -26,6 +26,7 @@ create table if not exists addresses
                        'PRIMARY_FAMILY'::character varying,
                        'GENETIC_TREE'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'ANCESTOR'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying

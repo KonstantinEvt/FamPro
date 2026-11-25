@@ -9,6 +9,7 @@ import ru.memman.transcriters.AbstractTranscripter;
 import ru.memman.transcriters.EnglishTranscripter;
 import ru.memman.transcriters.RusTranscripter;
 
+import java.sql.Timestamp;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -47,5 +48,13 @@ public class TaskResource {
     @Bean("directiveRights")
     LinkedList<List<DirectiveGuards>> directiveRights() {
         return new LinkedList<>();
+    }
+    @Bean("changeContactMap")
+    Map<String, Timestamp> changeContactMap() {
+        return new ConcurrentHashMap<>();
+    }
+    @Bean("differedSetMap")
+    Map<String, List<ContactDto>> differedSetMap() {
+        return new ConcurrentHashMap<>();
     }
 }

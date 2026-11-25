@@ -1,6 +1,7 @@
 function menuFunc2200(cause) {
     loadStandardMainPanel();
     loadOnlineUser();
+    getContacts();
     let temp = `
         <div class="main_select" style="margin-top:24px;" >${langMatrix.get("criteria")}</div>
         <div class="btn-group-vertical" role="group" aria-label="Vertical button group" style="background-color:rgb(255,255,255,40%);margin-left: 7px; margin-right: 4px; min-width: 80%">`
@@ -369,9 +370,9 @@ async function findPerson(choice, cause, externId) {
                     || mainUser.role === "MANAGER"
                     || isContact === -2))) if (isContact === -1 && familyMember.alive&&(mainUser.role !== "SIMPLE_USER" && mainUser.role !== "BASE_USER"))
             document.getElementById("agree-finding-person").innerHTML += `<div><button class="btn btn-outline-warning" style="color: darkred;padding:3px; width:90px; font-size:14px" type="button" onclick="addContactBySearch('${familyMember.creator}')">${langMatrix.get("contact")}</button>
-                <br><button class="btn btn-outline-warning" style="color: darkred;padding:3px; margin-top:6px;font-size:14px; width:90px;" type="button" onclick="menuFunc3100('${familyMember.creator}', '${fullName[0]}')">${langMatrix.get("message")}</button></div>`;
+                <br><button class="btn btn-outline-warning" style="color: darkred;padding:3px; margin-top:6px;font-size:14px; width:90px;" type="button" onclick="menuFunc3100('${familyMember.creator}', '${fullName[0]}',null)">${langMatrix.get("message")}</button></div>`;
         else if (isContact === -2) document.getElementById("agree-finding-person").innerHTML += `<div style="color: green;margin-right:-12px; font-size: 18px">${globalTexts.get(2157)}</div>`;
-        else if (isContact === -1) document.getElementById("agree-finding-person").innerHTML += `<button class="btn btn-outline-warning" style="color: darkred;padding:3px; margin-top:6px;font-size:14px" type="button" onclick="menuFunc3100('${familyMember.creator}', '${fullName[0]}')">${langMatrix.get("message")}</button></div>`;
+        else if (isContact === -1) document.getElementById("agree-finding-person").innerHTML += `<button class="btn btn-outline-warning" style="color: darkred;padding:3px; margin-top:6px;font-size:14px" type="button" onclick="menuFunc3100('${familyMember.creator}', '${fullName[0]}',null)">${langMatrix.get("message")}</button></div>`;
         else document.getElementById("agree-finding-person").innerHTML += globalTexts.get(2159);}
         if (real) {
             pictureUrl = endPoints.get("filePrivate") + '/get/prime/' + familyMember.uuid;

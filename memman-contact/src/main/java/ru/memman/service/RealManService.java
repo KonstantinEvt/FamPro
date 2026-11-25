@@ -6,18 +6,18 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.memman.dtos.ContactDto;
+import ru.memman.dtos.DirectiveGuards;
 import ru.memman.dtos.OnlineUserDto;
-import ru.memman.dtos.RecipientDto;
+import ru.memman.entity.Contact;
 import ru.memman.entity.RealMen;
+import ru.memman.enums.KafkaOperation;
 import ru.memman.enums.Localisation;
+import ru.memman.enums.SwitchPosition;
 import ru.memman.holders.OnlineContactHolder;
 import ru.memman.repository.RealManRepository;
 
 import java.sql.Timestamp;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 @Service
 @Getter
@@ -28,22 +28,25 @@ public class RealManService {
     private final ContactService contactService;
     private final RealManRepository realManRepository;
     private final LinkedList<OnlineUserDto> inline;
-
+    private final LinkedList<List<DirectiveGuards>> directiveRights;
+    private final Map<String, List<ContactDto>> differedSetMap;
 
     public RealManService(OnlineContactHolder onlineContactHolder,
                           ContactService contactService,
                           RealManRepository realManRepository,
-                          LinkedList<OnlineUserDto> inline) {
+                          LinkedList<OnlineUserDto> inline, LinkedList<List<DirectiveGuards>> directiveRights, Map<String, List<ContactDto>> differedSetMap) {
         this.onlineContactHolder = onlineContactHolder;
         this.contactService = contactService;
         this.realManRepository = realManRepository;
         this.inline = inline;
+        this.directiveRights = directiveRights;
+        this.differedSetMap = differedSetMap;
     }
 
     @Transactional
     public void mergeRealMen(OnlineUserDto onlineUserDto) {
         inline.add(onlineUserDto);
-        if (onlineUserDto.getExternUuid() != null&&onlineUserDto.getLinkExternId()!=null) {
+        if (onlineUserDto.getExternUuid() != null && onlineUserDto.getLinkExternId() != null) {
             boolean change = false;
             RealMen realMen = onlineContactHolder.getOnlineManMap().get(onlineUserDto.getExternUuid());
             if (realMen == null) {
@@ -51,42 +54,56 @@ public class RealManService {
                 if (realMen != null && onlineUserDto.isOnline()) {
                     log.info(realMen.getExternUuid());
                     onlineContactHolder.getOnlineManMap().put(onlineUserDto.getExternUuid(), realMen);
-                    log.info("User inline1: {}", onlineUserDto);
+                    log.info("User {} get from base and put to holder: ", onlineUserDto.getExternUuid());
                     contactService.addContactsToHolder(realMen);
-                    log.info("User inline2: {}", onlineUserDto);
+                    log.info("User {} contacts put to holder", onlineUserDto.getExternUuid());
                 }
             } else if (!realMen.isOnline() && onlineUserDto.isOnline()) {
                 RealMen realMen1 = realManRepository.getRealManByExternId(onlineUserDto.getExternUuid()).orElse(null);
                 if (realMen1 != null) {
+                    onlineContactHolder.getOnlineManMap().put(onlineUserDto.getExternUuid(), realMen1);
+                    realMen1.setOnline(true);
                     if (realMen1.getLocalisation() != realMen.getLocalisation())
                         realMen1.setLocalisation(realMen.getLocalisation());
                     contactService.addContactsToHolder(realMen1);
                 }
-            }else if (realMen.isOnline() && !onlineUserDto.isOnline()) onlineContactHolder.getOnlineContactsMap().remove(onlineUserDto.getExternUuid());
+            }
             if (realMen == null) {
                 realMen = RealMen.builder()
                         .email(onlineUserDto.getEmail())
                         .externUuid(onlineUserDto.getExternUuid())
                         .linkExternId(onlineUserDto.getLinkExternId())
                         .nickName(onlineUserDto.getNickName())
-                        .localisation((onlineUserDto.getLocalisation()==null)? Localisation.RU:onlineUserDto.getLocalisation())
+                        .localisation((onlineUserDto.getLocalisation() == null) ? Localisation.RU : onlineUserDto.getLocalisation())
                         .secretLevelPhoto(onlineUserDto.getSecretLevelPhoto())
                         .secretLevelPhone(onlineUserDto.getSecretLevelPhone())
                         .secretLevelEmail(onlineUserDto.getSecretLevelEmail())
                         .mainPhone(onlineUserDto.getMainPhone())
                         .mainEmail(onlineUserDto.getMainEmail())
                         .existPrimePhoto(onlineUserDto.isPrimePhoto())
-                        .lastUpdate((onlineUserDto.getLastUpdate()==null)?new Timestamp(System.currentTimeMillis()):onlineUserDto.getLastUpdate())
-                        .lastOnline((onlineUserDto.getLastOnline()==null)?new Timestamp(System.currentTimeMillis()):onlineUserDto.getLastOnline())
+                        .lastUpdate((onlineUserDto.getLastUpdate() == null) ? new Timestamp(System.currentTimeMillis()) : onlineUserDto.getLastUpdate())
+                        .lastOnline((onlineUserDto.getLastOnline() == null) ? new Timestamp(System.currentTimeMillis()) : onlineUserDto.getLastOnline())
                         .lastTimeUse(new Timestamp(System.currentTimeMillis()))
                         .online(onlineUserDto.isOnline())
                         .build();
                 realManRepository.persistNewRealMan(realMen);
+                realManRepository.flush();
+                Contact himselfContact = contactService.creatNewContact(realMen, realMen);
+                contactService.persistNewContact(himselfContact);
+                realManRepository.detach(realMen);
                 if (onlineUserDto.isOnline()) {
                     log.info("User first inline: {}", onlineUserDto);
                     onlineContactHolder.getOnlineManMap().put(onlineUserDto.getExternUuid(), realMen);
-                    onlineContactHolder.getOnlineContactsMap().put(onlineUserDto.getExternUuid(), new HashSet<>());
+                    Set<Contact> userContacts = new HashSet<>();
+                    userContacts.add(himselfContact);
+                    realMen.setContacts(userContacts);
+                    onlineContactHolder.getOnlineContactsMap().put(onlineUserDto.getExternUuid(), userContacts);
+                    directiveRights.add(List.of(DirectiveGuards.builder()
+                            .tokenUser(realMen.getExternUuid())
+                            .operation(KafkaOperation.ADD)
+                            .guards(Set.of(String.valueOf(SwitchPosition.LITTLE.ordinal()).concat(realMen.getExternUuid()))).build()));
                 }
+
 //                realManRepository.detach(realMen);
             } else {
                 if (onlineUserDto.getLocalisation() != null && !Objects.equals(realMen.getLocalisation(), onlineUserDto.getLocalisation())) {
@@ -155,6 +172,10 @@ public class RealManService {
                     realMenRenew.setEmail(realMen.getEmail());
                     realManRepository.update(realMenRenew);
                 }
+            }
+            List<ContactDto> differed = differedSetMap.remove(onlineUserDto.getExternUuid());
+            if (differed != null && !differed.isEmpty()) {
+                contactService.checkAndCreatNewContacts(differed); log.info("will be creating new differed contacts");
             }
         }
     }

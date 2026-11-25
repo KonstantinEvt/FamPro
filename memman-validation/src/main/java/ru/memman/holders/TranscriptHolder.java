@@ -38,11 +38,13 @@ public class TranscriptHolder {
 
     private static String checkForLang(String str) {
         String[] str1 = str.split("memberInfo=FamilyMemberInfoDto|mainAddress=");
-        str1[0] = str1[0] + str1[2];
-        for (int i : str1[0].chars().toArray()) {
-            //8470 символ - "№"
-            if (i >= 191 && i != 8470) {
-                return "other";
+        if (str1.length > 2) {
+            str1[0] = str1[0] + str1[2];
+            for (int i : str1[0].chars().toArray()) {
+                //8470 символ - "№"
+                if (i >= 191 && i != 8470) {
+                    return "other";
+                }
             }
         }
         return "en";
@@ -67,4 +69,5 @@ public class TranscriptHolder {
         }
 
 
-    }}
+    }
+}

@@ -109,11 +109,12 @@ public class KeyCloakService {
                 user.getRealmRoles().add(UserRole.LINKED_USER.getNameSSO());
             } else user.setRealmRoles(Collections.singletonList(UserRole.LINKED_USER.getNameSSO()));
         }
+        onlineUserDto.setExternUuid(user.getId());
         if (user.getRealmRoles() != null) onlineUserDto.setPriorityRole(getPriorityRole(user.getRealmRoles()));
         UserResource userResource = usersResource.get(user.getId());
         userResource.update(user);
         addRolesToUser(user);
-        onlineUserDto.setSendOver(true);
+        onlineUserDto.setSendOver(false);
         inline.add(onlineUserDto);
     }
 

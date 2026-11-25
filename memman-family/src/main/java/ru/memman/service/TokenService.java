@@ -20,6 +20,7 @@ public class TokenService {
         TokenUser tokenUser = new TokenUser();
         tokenUser.setClaims(jwt.getClaims());
         tokenUser.setUsername((String) jwt.getClaims().get("preferred_username"));
+        tokenUser.setNickName((String) tokenUser.getClaims().get("nickname"));
         Set<String> roles = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).collect(Collectors.toSet());
         tokenUser.setRoles(roles);
         return tokenUser;

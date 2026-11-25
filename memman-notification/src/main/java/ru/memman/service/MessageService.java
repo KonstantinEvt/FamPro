@@ -183,9 +183,11 @@ public class MessageService implements SimpleStringService {
         AloneNew letter = aloneNewRepo.findById(id).orElseThrow(() -> new RuntimeException("Letter not found"));
         standardInfoHolder.removeMessageFromPerson(externUuid, letter);
         if (rr) {
-            Optional<String> notReading=removeUuidFromInfo(letter.getNotReadingString(), externUuid);
-            if (notReading.isEmpty()) {letter.setAlreadyRead(true);letter.setNotReadingString(null);}
-            else letter.setNotReadingString(notReading.get());
+            Optional<String> notReading = removeUuidFromInfo(letter.getNotReadingString(), externUuid);
+            if (notReading.isEmpty()) {
+                letter.setAlreadyRead(true);
+                letter.setNotReadingString(null);
+            } else letter.setNotReadingString(notReading.get());
             aloneNewRepo.save(letter);
         } else {
             Set<Recipient> recipientList = letter.getSendTo();
@@ -198,6 +200,26 @@ public class MessageService implements SimpleStringService {
         }
     }
 
+    @Transactional
+    public String answerMessage(AloneNewDto aloneNewDto) {
+        Attention attention = switch (aloneNewDto.getAttention()) {
+            case LINK -> Attention.LINK_REQUESTER;
+            case VOTING -> Attention.VOTING_REQUESTER;
+            case CONTACT -> {
+                String[] strings = aloneNewDto.getExternId().split("!");
+                aloneNewDto.setExternId(strings[1].concat("!").concat(strings[0]));
+                yield Attention.CONTACT_REQUESTER;
+            }
+            default -> null;
+        };
+        if (attention == null) return "unknown attention";
+        AloneNew letter = aloneNewRepository.getAloneNewForRequester(aloneNewDto.getExternId(), attention).orElseThrow(() -> new RuntimeException("Letter not found"));
+        aloneNewDto.setAddressList(letter.getSendTo().stream().map(Recipient::getExternUuid).collect(Collectors.toSet()));
+        aloneNewDto.setAttention(null);
+        sendMessage(aloneNewDto, true);
+        return "Message is done";
+    }
+
     @Transactional(readOnly = true)
     public List<AloneNewDto> getAllNewsByCategory(String user, NewsCategory category, String loc) {
         Recipient recipient = notificationRepo.findRecipientWithReceivedLetter(user);
@@ -207,20 +229,20 @@ public class MessageService implements SimpleStringService {
             List<AloneNewDto> resultList = new ArrayList<>();
             recipientService.detachRecipient(recipient);
             recipient.setLocalisation(tokenService.getLocalisation(loc));
-            List<DirectiveGuards> list=new ArrayList<>();
+            List<DirectiveGuards> list = new ArrayList<>();
             for (AloneNew letter :
                     aloneNewList) {
                 Optional<AloneNewDto> letterDto = localisationService.getLetterDtoTo(letter, recipient, letter.getSendFrom(), false);
                 letterDto.ifPresent(x -> {
                     if (letter.getSendFrom() != null && x.getSendingFrom() != null && !x.getSendingFrom().equals(standardInfoHolder.getInformerRecipientHard().getExternUuid())) {
                         x.setHidden(letter.getSendFrom().getSecretLevelPhoto() != SecretLevel.OPEN);
-                        DirectiveGuards dr= standardInfoHolder.rightsConfirm(x, recipient.getExternUuid(), letter.getSendFrom() != null && letter.getSendFrom().isExistPrimePhoto() && !x.isHidden());
-                        if (dr!=null) list.add(dr);
+                        DirectiveGuards dr = standardInfoHolder.rightsConfirm(x, recipient.getExternUuid(), letter.getSendFrom() != null && letter.getSendFrom().isExistPrimePhoto() && !x.isHidden());
+                        if (dr != null) list.add(dr);
                     }
                     resultList.add(x);
                 });
             }
-            directiveRights.add(list);
+            if (!list.isEmpty()) directiveRights.add(list);
             return resultList;
         } else return new ArrayList<>();
     }

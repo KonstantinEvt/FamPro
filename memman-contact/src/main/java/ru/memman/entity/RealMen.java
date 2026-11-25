@@ -35,7 +35,7 @@ public class RealMen {
     @Column(name = "email")
     private String email;
 
-    @OneToMany(mappedBy = "owner", cascade = {CascadeType.REMOVE})
+    @OneToMany(mappedBy = "owner", cascade = {CascadeType.DETACH,CascadeType.REMOVE})
     private Set<Contact> contacts;
 
     @OneToMany(mappedBy = "person", cascade = {CascadeType.REMOVE})

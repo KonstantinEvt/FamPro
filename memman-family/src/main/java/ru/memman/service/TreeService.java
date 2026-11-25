@@ -45,10 +45,10 @@ public class TreeService implements SimpleFamilyService {
             guardStatus = SecretLevel.CLOSE;
         else if (member.getCreator() != null && member.getLinkGuard() == null)
             return new ArrayList<>();
-        else if (roles.contains(UserRole.LINKED_USER.getNameSSO())) {
+        else {
             Optional<Guard> guardFromToken = guardService.findGuard(guardUuid);
             if (guardFromToken.isEmpty()) {
-                log.warn("guard exception!");
+                log.warn("its not linking user!");
                 guardStatus = SecretLevel.OPEN;
             } else {
                 SecretLevel max = memberService.getMaxSecretLevelForMember(member, null, false);
@@ -56,7 +56,7 @@ public class TreeService implements SimpleFamilyService {
                 guardStatus = memberService.getSecretStatus(member, UUID.fromString(guardUuid), null, false);
                 if (guardStatus == SecretLevel.OPEN) guardStatus = SecretLevel.GENETIC_TREE;
             }
-        } else guardStatus = SecretLevel.OPEN;
+        }
         log.info(guardStatus.name());
         log.info(birth.name());
         if (birth.ordinal() > guardStatus.ordinal()) return new ArrayList<>();
@@ -220,125 +220,124 @@ public class TreeService implements SimpleFamilyService {
             case ANCESTOR -> {
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() == null) continue;
+                    if (member.getRelation() != Relation.UNKNOWN) continue;
 
                     if (mainMember.getMotherUuid() != null && Objects.equals(mainMember.getMotherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.MOTHER);
                         result.add(dto);
-                        member.setFirstCreator("parent");
+                        member.setRelation(Relation.PARENT);
                         getSecondLevelRelations(member, members, result, person);
 
                     } else if (mainMember.getFatherUuid() != null && Objects.equals(mainMember.getFatherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.FATHER);
                         result.add(dto);
-                        member.setFirstCreator("parent");
+                        member.setRelation(Relation.PARENT);
                         getSecondLevelRelations(member, members, result, person);
                     }
                 }
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() != null) {
+                    if (member.getRelation() == Relation.UNKNOWN) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.ANCESTOR);
                         result.add(dto);
-                        member.setFirstCreator(null);
+//                        member.setFirstCreator(null);
                     }
                 }
             }
             case STRAIGHT_BLOOD -> {
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() == null) continue;
+                    if (member.getRelation() != Relation.UNKNOWN) continue;
 
                     if (member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getUuid())
                             || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.SON : Relation.DAUGHTER);
                         result.add(dto);
-                        member.setFirstCreator("child");
+                        member.setRelation(Relation.CHILD);
                         getSecondLevelRelations(member, members, result, person);
                     }
                 }
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() != null) {
+                    if (member.getRelation() == Relation.UNKNOWN) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.DESCENDANT);
                         result.add(dto);
-                        member.setFirstCreator(null);
+//                        member.setFirstCreator(null);
                     }
                 }
             }
             case GENETIC_TREE -> {
-
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() == null) continue;
+                    if (member.getRelation() != Relation.UNKNOWN) continue;
 
                     if (Objects.equals(member.getUuid(), person)) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.PERSON);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.PERSON);
                     } else if (mainMember.getMotherUuid() != null && Objects.equals(mainMember.getMotherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.MOTHER);
                         result.add(dto);
-                        member.setFirstCreator("parent");
+                        member.setRelation(Relation.PARENT);
                         getSecondLevelRelations(member, members, result, person);
                     } else if (mainMember.getFatherUuid() != null && Objects.equals(mainMember.getFatherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.FATHER);
                         result.add(dto);
-                        member.setFirstCreator("parent");
+                        member.setRelation(Relation.PARENT);
                         getSecondLevelRelations(member, members, result, person);
 
                     } else if (member.getPrimaryMembers() != null && member.getPrimaryMembers().contains(person.toString())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.BROTHER : Relation.SISTER);
                         result.add(dto);
-                        member.setFirstCreator("brother");
+                        member.setRelation(Relation.BROTHER);
                         getSecondLevelRelations(member, members, result, person);
                     } else if (member.getMotherUuid() != null && mainMember.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getMotherUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_BROTHER_BY_MOTHER : Relation.HALF_SISTER_BY_MOTHER);
                         result.add(dto);
-                        member.setFirstCreator("halfSister");
+                        member.setRelation(Relation.HALF_BROTHER_BY_MOTHER);
                         getSecondLevelRelations(member, members, result, person);
                     } else if (member.getFatherUuid() != null && mainMember.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getFatherUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_BROTHER_BY_FATHER : Relation.HALF_SISTER_BY_FATHER);
                         result.add(dto);
-                        member.setFirstCreator("halfBrother");
+                        member.setRelation(Relation.HALF_BROTHER_BY_FATHER);
                         getSecondLevelRelations(member, members, result, person);
                     } else if (member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), person) || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), person)) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.SON : Relation.DAUGHTER);
                         result.add(dto);
-                        member.setFirstCreator("child");
+                        member.setRelation(Relation.CHILD);
                         getSecondLevelRelations(member, members, result, person);
                     }
                 }
                 for (ShortFamilyMember member :
                         members) {
-                    if (member.getFirstCreator() == null) continue;
+                    if (member.getRelation() != Relation.UNKNOWN) continue;
                     if (mainMember.getDescendants() != null && mainMember.getDescendants().contains(member.getUuid().toString())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.DESCENDANT);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.DESCENDANT);
                     } else if (mainMember.getAncestors() != null && mainMember.getAncestors().contains(member.getUuid().toString())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.ANCESTOR);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.ANCESTOR);
                     } else {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.RELATIVE);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.RELATIVE);
                     }
                 }
             }
@@ -350,85 +349,86 @@ public class TreeService implements SimpleFamilyService {
     private void getSecondLevelRelations(ShortFamilyMember mainMember, Set<ShortFamilyMember> members, Set<FamilyMemberDto> result, UUID person) {
         for (ShortFamilyMember member :
                 members) {
-            if (member.getFirstCreator() == null
+            if (member.getRelation() != Relation.UNKNOWN
                     || Objects.equals(mainMember.getUuid(), member.getUuid())
                     || Objects.equals(person, member.getUuid()))
                 continue;
-            switch (mainMember.getFirstCreator()) {
-                case "parent" -> {
+            switch (mainMember.getRelation()) {
+                case PARENT -> {
                     if (mainMember.getMotherUuid() != null
                             && Objects.equals(mainMember.getMotherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.GRANDMOTHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.GRANDMOTHER);
                     } else if (mainMember.getFatherUuid() != null && Objects.equals(mainMember.getFatherUuid(), member.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation(Relation.GRANDFATHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.GRANDFATHER);
                     } else if (mainMember.getPrimaryMembers() != null && mainMember.getPrimaryMembers().contains(member.getUuid().toString())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.UNCLE : Relation.AUNT);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.UNCLE);
                     } else if (member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getMotherUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_UNCLE_BY_MOTHER : Relation.HALF_AUNT_BY_MOTHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.HALF_UNCLE_BY_MOTHER);
                     } else if (member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getFatherUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_UNCLE_BY_FATHER : Relation.HALF_AUNT_BY_FATHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.HALF_UNCLE_BY_FATHER);
                     }
                 }
-                case "child" -> {
+                case CHILD -> {
                     if (member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getUuid())
                             || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.GRANDSON : Relation.GRANDDAUGHTER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.GRANDSON);
                     }
                 }
-                case "brother" -> {
+                case BROTHER -> {
                     if (member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getUuid())
                             || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getUuid())) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.NEPHEW : Relation.NIECE);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.NEPHEW);
                     }
                 }
-                case "halfSister" -> {
+                case HALF_BROTHER_BY_MOTHER -> {
                     if ((member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getUuid())
                             || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getUuid()))) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_NEPHEW_BY_MOTHER : Relation.HALF_NIECE_BY_MOTHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.HALF_NEPHEW_BY_MOTHER);
                     }
                 }
-                case "halfBrother" -> {
+                case HALF_BROTHER_BY_FATHER -> {
                     if ((member.getMotherUuid() != null && Objects.equals(member.getMotherUuid(), mainMember.getUuid())
                             || member.getFatherUuid() != null && Objects.equals(member.getFatherUuid(), mainMember.getUuid()))) {
                         FamilyMemberDto dto = familyMemberMapper.entityToDto(member);
                         dto.setRelation((member.getSex() == Sex.MALE) ? Relation.HALF_NEPHEW_BY_FATHER : Relation.HALF_NIECE_BY_FATHER);
                         result.add(dto);
-                        member.setFirstCreator(null);
+                        member.setRelation(Relation.HALF_NEPHEW_BY_FATHER);
                     }
                 }
                 default -> log.warn("unknown relation");
 
             }
         }
-        mainMember.setFirstCreator(null);
+//        mainMember.setFirstCreator(null);
     }
 
     @Transactional
     public void setContactsRelations(List<ContactDto> contactDtoList) {
+        if (contactDtoList.isEmpty()) return;
         String ownerUuid = contactDtoList.get(0).getOwnerId();
         Set<String> neededGuards = new HashSet<>();
         for (ContactDto contact :
@@ -464,7 +464,7 @@ public class TreeService implements SimpleFamilyService {
                     } else if (member.getDescendants() != null && !member.getDescendants().isBlank() && getAllStringUuidFromInfo(member.getDescendants()).contains(guardLinkUuid)) {
                         contactDtoMap.get(guard.getTokenUser()).setRelation(SecretLevel.STRAIGHT_BLOOD.ordinal());
                     } else if (member.getPrimaryMembers() != null && !member.getPrimaryMembers().isBlank() && getAllStringUuidFromInfo(member.getPrimaryMembers()).contains(guardLinkUuid)) {
-                        contactDtoMap.get(guard.getTokenUser()).setRelation(SecretLevel.PRIMARY_FAMILY.ordinal());
+                        contactDtoMap.get(guard.getTokenUser()).setRelation(SecretLevel.ONE_BLOOD.ordinal());
                     } else contactDtoMap.get(guard.getTokenUser()).setRelation(SecretLevel.GENETIC_TREE.ordinal());
                 } else {
                     contactDtoMap.get(guard.getTokenUser()).setRelation(SecretLevel.OPEN.ordinal());

@@ -27,7 +27,9 @@ create table if not exists burials
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
-                       'CLOSE'::character varying
+                       'ONE_BLOOD'::character varying,
+                       'CLOSE'::character varying,
+                       'UNDEFINED'::character varying
                        ])::text[])),
     status       varchar(255)
         constraint burials_status_check

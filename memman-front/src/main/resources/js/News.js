@@ -60,7 +60,7 @@ async function menuFunc1000(chapter) {
 function drawHatOfNews(chapter, category) {
     document.getElementById("resultPart").innerHTML = `<div class="container-fluid row" style=" margin-right: 0; margin-bottom: 10px; padding:0">
         <span class="col main_title">${globalTexts.get(1001 + chapter * 100)}</span>
-        <span class="col-4" style="padding-left:0; padding-right: 0">
+        <span class="col-4" style="min-width:100px;padding-left:0; padding-right: 0">
            <div class="btn-group-horizontal" role="group" aria-label="Vertical button group" style="margin-left: 5px; text-align: right; align-content: center">
                 <input type="radio" class="btn-check" name="news-choice"  id="news-choice1" autoComplete="off">
                 <label class="btn btn-outline-warning" style="padding: 2px 5px 2px 5px; text-align:center; font-size: 14px; color: darkred" for="news-choice1" onclick="refreshGlobalNews(${chapter}, '${category}', true)">${langMatrix.get("all")}</label>
@@ -230,8 +230,8 @@ async function loadCategoryNews(category, choice) {
 }
 
 function selectDefaultPicture(rawNew) {
-    if ((rawNew.attention === "VOTING_POSITIVE" || rawNew.attention === "POSITIVE") && defaultPhotos.approved !== null) rawNew.img = defaultPhotos.approved;
-    if ((rawNew.attention === "VOTING_NEGATIVE" || rawNew.attention === "NEGATIVE") && defaultPhotos.rejected !== null) rawNew.img = defaultPhotos.rejected;
+    if ((rawNew.attention === "VOTING_POSITIVE" || rawNew.attention === "POSITIVE" || rawNew.attention === "LINK_POSITIVE") && defaultPhotos.approved !== null) rawNew.img = defaultPhotos.approved;
+    if ((rawNew.attention === "VOTING_NEGATIVE" || rawNew.attention === "NEGATIVE" || rawNew.attention === "LINK_NEGATIVE") && defaultPhotos.rejected !== null) rawNew.img = defaultPhotos.rejected;
     if ((rawNew.attention === "VOTING" || rawNew.attention === "VOTING_REQUESTER") && defaultPhotos.election !== null) rawNew.img = defaultPhotos.election;
     if ((rawNew.attention === "CONTACT" || rawNew.attention === "CONTACT_REQUESTER") && defaultPhotos.contact !== null) rawNew.img = defaultPhotos.contact;
     if ((rawNew.attention === "LINK" || rawNew.attention === "LINK_REQUESTER") && defaultPhotos.linking !== null) rawNew.img = defaultPhotos.linking;
@@ -368,9 +368,9 @@ function drawNewsButtons(rawNew, i, chapter, choice) {
     let voting = rawNew.attention === "VOTING" || rawNew.attention === "LINK" || rawNew.attention === "CONTACT"
     let voting_requester = rawNew.attention === "VOTING_REQUESTER" || rawNew.attention === "LINK_REQUESTER" || rawNew.attention === "CONTACT_REQUESTER"
     if (voting && !rawNew.postProcess && !rawNew.alreadyRead) {
-        temp += `<span class="col" style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-warning" onclick="acceptOrRejectMessage('${rawNew.externId}',${i},${chapter},true,${choice})">${langMatrix.get("accept")}</a></span>`
+        temp += `<span class="col" style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-warning" onclick="acceptOrRejectMessage('${rawNew.externId}',${i},${chapter},true,${choice},'${rawNew.attention}')">${langMatrix.get("accept")}</a></span>`
         // temp += `<span class="col-1" style="padding:0;"></span>`
-        temp += `<span class="col"  style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-danger" href="#" onclick="acceptOrRejectMessage('${rawNew.externId}',${i},${chapter},false,${choice})">${langMatrix.get("decline")}</a></span>`
+        temp += `<span class="col"  style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-danger" href="#" onclick="acceptOrRejectMessage('${rawNew.externId}',${i},${chapter},false,${choice},'${rawNew.attention}')">${langMatrix.get("decline")}</a></span>`
 
     } else {
         let sendId = (chapter === 1 || chapter === 2) ? rawNew.sendingFrom : rawNew.id;
@@ -378,8 +378,8 @@ function drawNewsButtons(rawNew, i, chapter, choice) {
             temp += `<span class="col" style="padding:0;color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-warning" onclick="readOrRemoveCategoryMessage('${sendId}',${i},${chapter},true,${choice})">${langMatrix.get("read")}</a></span>`
         }
         // if (!rawNew.postProcess && !rawNew.alreadyRead && (!voting && !voting_requester)) temp += `<span class="col-1" style="padding:0;"></span>`
-        if (!rawNew.postProcess && (!voting && !voting_requester)) temp += `<span class="col"  style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-danger" href="#" onclick="readOrRemoveCategoryMessage('${sendId}',${i},${chapter},false,${choice})">${langMatrix.get("remove")}</a></span>`
-        if (rawNew.alreadyRead && (voting || voting_requester)) temp += `<span class="col"  style="color: darkred; text-shadow: none">${globalTexts.get(1403)}</span>`
+        if (rawNew.postProcess || (!voting && !voting_requester)) temp += `<span class="col"  style="padding:0; color: darkred; text-shadow: none"><a style="padding: 3px 6px 3px 6px;" type="button" class="btn btn-outline-danger" href="#" onclick="readOrRemoveCategoryMessage('${sendId}',${i},${chapter},false,${choice})">${langMatrix.get("remove")}</a></span>`
+        if (!rawNew.postProcess && rawNew.alreadyRead && (voting || voting_requester)) temp += `<span class="col"  style="color: darkred; text-shadow: none">${globalTexts.get(1403)}</span>`
     }
     document.getElementById(`cardButtons${i}`).innerHTML = temp;
 }
@@ -390,13 +390,15 @@ async function readOrRemoveCategoryMessage(id, i, chapter, operation, choice) {
     fetch(url, {
         method: 'GET',
         headers: {},
-    }).then(r => r).then(() => {
-            if (!rawNewsMap.get(chapter)[i].alreadyRead) {
-                counts[0] = counts[0] - 1;
-                counts[chapter] = counts[chapter] - 1;
-                tempCount = counts;
-                drawNewsCounts();
-            }
+    }).then(r => {
+        if (!rawNewsMap.get(chapter)[i].alreadyRead) {
+            counts[0] = counts[0] - 1;
+            counts[chapter] = counts[chapter] - 1;
+            tempCount = counts;
+            drawNewsCounts();
+        }
+    }).then(() => {
+            console.log(rawNewsMap.get(chapter)[i]);
             if (operation) {
                 rawNewsMap.get(chapter)[i].alreadyRead = true;
                 console.log("reading")
@@ -405,14 +407,15 @@ async function readOrRemoveCategoryMessage(id, i, chapter, operation, choice) {
                 console.log("removing")
             }
             refreshGlobalNews(chapter, getCategory(chapter), choice);
-
         }
     )
     console.log("do: {}", stringOperation)
 }
 
-async function acceptOrRejectMessage(id, i, chapter, operation, choice) {
-    let url = endPoints.get('newsPrivate') + "/voting/" + id + "/" + operation;
+async function acceptOrRejectMessage(id, i, chapter, operation, choice, attention) {
+    let url;
+    if (attention==="CONTACT") url=endPoints.get('newsPrivate') + "/contact/vote/" + id + "/" + operation;
+    else url = endPoints.get('newsPrivate') + "/voting/" + id + "/" + operation;
     fetch(url, {
         method: 'GET',
         headers: {},
@@ -461,9 +464,11 @@ function drawPrivateCards(rawNews, chapter, choice) {
     let personPhoto = URL.createObjectURL(defaultPhotos.person);
     let relation;
     let nick;
+    let needAnswer=false;
     let lastTimeOnline = null;
     for (let i = 0; i < rawNews.length; i++) {
-        unknown=false;
+        unknown = false;
+        needAnswer=false;
         if (choice || !rawNews[i].alreadyRead) {
             let con = contacts.get(rawNews[i].sendingFrom);
             if (con !== undefined && con !== null) {
@@ -476,6 +481,7 @@ function drawPrivateCards(rawNews, chapter, choice) {
             } else if (rawNews[i].sendingFrom === informerRecipientID) {
                 nick = globalMenu.get(1100);
                 relation = langMatrix.get("informer");
+                if ((rawNews[i].attention==="LINK"||rawNews[i].attention==="CONTACT"||rawNews[i].attention==="VOTING")&&!rawNews[i].postProcess) needAnswer=true;
             } else {
                 nick = rawNews[i].sendingFromAlt;
                 relation = langMatrix.get("unknown");
@@ -484,12 +490,12 @@ function drawPrivateCards(rawNews, chapter, choice) {
             cards[i] = `
                 <div class="card" id="card${i}" style="max-height:730px; width: 290px; min-width: 290px;  max-width: 350px; margin: 0 5px 15px 5px">
                 <div class="container-fluid row" style=" margin-right: 0; margin-bottom: 10px; font-size:16px; padding:0">
-                <div class="col-5" style="padding-right: 0">
-                <div>${nick}</div>
-                <div id="load_picture${i}">
-                <img style="padding: 5px; max-height:50vh; object-fit: contain" src=${personPhoto} id="prime_img_container${i}" class="card-img-top" alt="${globalTexts.get(3)}">
+                <div class="col-5" style="padding: 0; margin-left:12px; height: 140px; width: 140px;align-items:center;text-align:center">
+                <div style="color:darkred">${nick}</div>
+                <div id="load_picture${i}" style="width: 140px; height:80px; align-items:center;justify-content: center; display: flex;">
+                <img style="padding: 5px; max-height:10vh; object-fit: contain" src=${personPhoto} id="prime_img_container${i}" class="card-img-top" alt="${globalTexts.get(3)}">
                     <div class="card-img-overlay" style="z-index:100; padding:0">
-                            <div class="card-text" id="prime_over_text${i}" style="margin-top:10%;margin-right:64%;padding-top: 40px; font-size:10px">${tempTextPhoto}</div>
+                            <div class="card-text" id="prime_over_text${i}" style="margin-top:7%;margin-right:60%;padding-top: 3vh; font-size:10px">${tempTextPhoto}</div>
                     <div class="card-text" id="overText${i}" style="margin-top: 60%">${tempTextPhoto}</div>    
                         </div>
                 </div>          
@@ -499,7 +505,9 @@ function drawPrivateCards(rawNews, chapter, choice) {
                 <div>${langMatrix.get("date")}:&nbsp;${rawNews[i].dateMessage}</div>
                 <div>${langMatrix.get("time")}:&nbsp;${rawNews[i].timeMessage}</div>`
             if (unknown) cards[i] += `<div style="margin-top: 20px"><button class="btn btn-outline-warning" style="color: darkred;padding:6px; width:90px; font-size:14px" type="button" onclick="addUserToBan('${rawNews[i].sendingFrom}')">${langMatrix.get("ban")}</button>
-                <br><button class="btn btn-outline-warning" style="color: darkred;padding:6px; margin-top:6px;width:90px; font-size:14px" type="button" onclick="menuFunc3100('${rawNews[i].sendingFrom}', '${rawNews[i].sendingFromAlt}')">${langMatrix.get("answer")}</button></div>`;
+                <br><button class="btn btn-outline-warning" style="color: darkred;padding:6px; margin-top:6px;width:90px; font-size:14px" type="button" onclick="menuFunc3100('${rawNews[i].sendingFrom}', '${rawNews[i].sendingFromAlt}',null)">${langMatrix.get("answer")}</button></div>`;
+            else if (needAnswer) cards[i] += `<div style="margin-top: 20px"><button class="btn btn-outline-warning" style="color: darkred;padding:6px; margin-top:6px;width:90px; font-size:14px" type="button" onclick="menuFunc3100('${rawNews[i].externId}', '${globalTexts.get(1404)}','${rawNews[i].attention}')">${globalTexts.get(1404)}</button></div>`;
+
             cards[i] += `</div>
                     </div>
                     

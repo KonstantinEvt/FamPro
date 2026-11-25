@@ -414,7 +414,11 @@ function menuFunc2100() {
  `
     URL.revokeObjectURL(defaultPhotos.groundTrees);
     URL.revokeObjectURL(defaultPhotos.borderImage);
-    drawSecurityMenu()
+    drawSecurityMenu();
+    document.getElementById("chooseSecure0").value = "OPEN";
+    document.getElementById("chooseSecure2").value ="ANCESTOR";
+    document.getElementById("chooseSecure3").value ="GENETIC_TREE";
+    document.getElementById("chooseSecure4").value ="CONFIDENTIAL"
 }
 
 function changeAlive() {
@@ -441,12 +445,13 @@ function drawSecurityMenu() {
     for (let i = 0; i < 11; i++) {
         temp += `<label for="chooseSecure${i}" style="color: chocolate; padding-top: 5px">${globalTexts.get(2200 + i)}</label>
         <select class="form-select" style="padding-bottom:2px; padding-top:2px;text-align: center" id="chooseSecure${i}" aria-label="chooseSecure${i}">            
-            <option value="CONFIDENTIAL" selected>${globalMenu.get(1400)}</option>
+            <option value="CONFIDENTIAL">${globalMenu.get(1400)}</option>
             <option value="ACTIVE_FAMILY">${globalTexts.get(2118)}</option>
             <option value="LOGIC_PRIMARY_FAMILY" >${globalTexts.get(2119)}</option>
             <option value="ANCESTOR" >${langMatrix.get("ancestors")}</option>   
             <option value="STRAIGHT_BLOOD">${globalTexts.get(2120)}</option>
-            <option value="PRIMARY_FAMILY">${globalTexts.get(2121)}</option> 
+            <option value="ONE_BLOOD">${globalTexts.get(2168)}</option>
+            <option value="PRIMARY_FAMILY" selected>${globalTexts.get(2121)}</option> 
             <option value="GENETIC_TREE">${globalTexts.get(2122)}</option>   
             <option value="OPEN" >${langMatrix.get("open")}</option>         
         </select>`

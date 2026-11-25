@@ -2,6 +2,7 @@ package ru.memman.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import ru.memman.enums.Localisation;
 import ru.memman.enums.Relation;
 import ru.memman.enums.SecretLevel;
 
@@ -28,7 +29,7 @@ public class Contact {
     @ManyToOne(fetch = FetchType.LAZY)
     private RealMen person;
 
-    @OneToMany(mappedBy = "contact", cascade = {CascadeType.REMOVE, CascadeType.DETACH})
+    @OneToMany(mappedBy = "contact", cascade = {CascadeType.PERSIST,CascadeType.MERGE,CascadeType.REMOVE, CascadeType.DETACH})
     private Set<ContactLocal> locals;
 
     @Column(name = "person_uuid")
@@ -46,6 +47,12 @@ public class Contact {
     @Column(name = "contact_info")
     private String info;
 
+    @Column(name = "origin")
+    private boolean origin;
+
+    @Column(name = "justDelete")
+    private boolean justDelete;
+
     @Column(name = "last_time_use")
     private Timestamp lastTimeUse;
 
@@ -57,18 +64,18 @@ public class Contact {
     @Column(name = "specify")
     private Relation specify;
 
-    @Column(name = "origin")
-    private boolean origin;
-
     @Transient
     private boolean change;
 
+    @Column(name = "localisation")
+    @Enumerated(EnumType.STRING)
+    private Localisation localisation;
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Contact contact = (Contact) o;
-        return contactPhoto == contact.contactPhoto && origin == contact.origin && Objects.equals(uuid, contact.uuid) && Objects.equals(personUuid, contact.personUuid) && Objects.equals(name, contact.name) && Objects.equals(info, contact.info) && Objects.equals(lastTimeUse, contact.lastTimeUse) && relation == contact.relation && specify == contact.specify;
+        return contactPhoto == contact.contactPhoto && origin == contact.origin && justDelete == contact.justDelete && Objects.equals(uuid, contact.uuid) && Objects.equals(personUuid, contact.personUuid) && Objects.equals(name, contact.name) && Objects.equals(info, contact.info) && Objects.equals(lastTimeUse, contact.lastTimeUse) && relation == contact.relation && specify == contact.specify;
     }
 
     @Override

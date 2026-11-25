@@ -20,6 +20,7 @@ import java.sql.Timestamp;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @Getter
@@ -82,10 +83,14 @@ public class OnlineUserService {
     public void mergeUser(OnlineUserDto onlineUser) {
         OnlineUserDto inHolder = onlineUserHolder.getOnlineUser(onlineUser.getExternUuid());
         if (inHolder != null) {
+            boolean drop = false;
             if (onlineUser.getNewsCounts() != null) inHolder.setNewsCounts(onlineUser.getNewsCounts());
             if (onlineUser.getEmail() != null) inHolder.setEmail(onlineUser.getEmail());
-            if (onlineUser.getPriorityRole() != null) inHolder.setPriorityRole(onlineUser.getPriorityRole());
-            else onlineUser.setPriorityRole(inHolder.getPriorityRole());
+            if (onlineUser.getPriorityRole() != null && onlineUser.getPriorityRole()!=inHolder.getPriorityRole())
+            {inHolder.setPriorityRole(onlineUser.getPriorityRole());drop=true;}
+            else if (onlineUser.getPriorityRole()==null){
+                onlineUser.setPriorityRole(inHolder.getPriorityRole());
+            }
             if (onlineUser.getLocalisation() != null) inHolder.setLocalisation(onlineUser.getLocalisation());
             else onlineUser.setLocalisation(inHolder.getLocalisation());
             if (onlineUser.getNickName() != null) inHolder.setNickName(onlineUser.getNickName());
@@ -102,9 +107,8 @@ public class OnlineUserService {
             if (onlineUser.getMainEmail() != null) inHolder.setMainEmail(onlineUser.getMainPhone());
             if (onlineUser.getLinkExternId() != null) inHolder.setLinkExternId(onlineUser.getLinkExternId());
             if (onlineUser.isPrimePhoto()) inHolder.setPrimePhoto(true);
-        }
-        if (onlineUser.getPriorityRole() != null && (inHolder == null || onlineUser.getPriorityRole() != inHolder.getPriorityRole()))
-            actualUserService.instantlyUpdateUser(onlineUser);
+            if (drop) actualUserService.instantlyUpdateUser(inHolder);
+        } else if (onlineUser.getPriorityRole() != null) actualUserService.instantlyUpdateUser(onlineUser);
         if (onlineUser.isSendOver()) inline.add(onlineUser);
     }
 
@@ -120,16 +124,6 @@ public class OnlineUserService {
         onlineUserHolder.removeMenFromOnlineCount();
         actualUserService.addActualUser(baseUser);
         inline.add(onlineUserDto);
-    }
-
-    public OnlineUserDto getOnlineUser(String externUuid) {
-        OnlineUserDto onlineUserDto = onlineUserHolder.getOnlineUser(externUuid);
-        if (onlineUserDto == null) {
-            onlineUserDto = onlineUserMapper.entityToDto(actualUserService.getActualUser(externUuid));
-            if (onlineUserDto == null) return null;
-        }
-        actualTimeMap.put(externUuid, new Timestamp(System.currentTimeMillis()));
-        return onlineUserDto;
     }
 
     public void reloadInline() {
@@ -161,10 +155,10 @@ public class OnlineUserService {
         onlineUserHolder.setOnlinePeopleCount(onlineUserHolder.getOnlineUsers().size());
     }
 
-    @Async
-    @Scheduled(fixedDelayString = "${application.schedule.sagaHeartbeat}")
-    void heartbeat() {
-        inline.add(OnlineUserDto.builder().build());
-    }
+//    @Async
+//    @Scheduled(fixedDelayString = "${application.schedule.sagaHeartbeat}")
+//    void heartbeat() {
+//        inline.add(OnlineUserDto.builder().build());
+//    }
 }
 

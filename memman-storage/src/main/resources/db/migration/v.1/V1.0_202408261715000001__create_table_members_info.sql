@@ -14,6 +14,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),
@@ -30,6 +31,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),
@@ -46,6 +48,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),
@@ -61,6 +64,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),
@@ -76,6 +80,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),
@@ -91,6 +96,7 @@ create table if not exists members_info
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),

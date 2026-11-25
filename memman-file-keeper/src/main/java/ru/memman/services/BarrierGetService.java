@@ -61,8 +61,8 @@ public class BarrierGetService {
         {log.info("rightKey:{}",String.valueOf(rightsSemaphore).concat(uuid));return true;}
         if (connectionClient.checkRights(String.valueOf(rightsSemaphore).concat(uuid))) {
             log.info("return check from connection: true");
-            rightsMap.putIfAbsent(uuid, new HashSet<>());
-            rightsMap.get(uuid).add(String.valueOf(rightsSemaphore).concat(uuid));
+            rightsMap.putIfAbsent(user, new HashSet<>());
+            rightsMap.get(user).add(String.valueOf(rightsSemaphore).concat(uuid));
             return true;
         } else log.info("return check from connection: false");
         return false;

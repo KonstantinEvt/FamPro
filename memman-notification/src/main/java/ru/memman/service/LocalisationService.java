@@ -33,9 +33,6 @@ public class LocalisationService implements SimpleStringService {
     @Transactional(readOnly = true)
     public Optional<AloneNewDto> getLetterDtoTo(AloneNew aloneNew, Recipient recipient, Recipient from, boolean toHolder) {
         boolean alreadyRead = detectAlreadyRead(aloneNew, recipient.getExternUuid());
-        log.info(aloneNew.getTextInfo());
-        log.info(alreadyRead);
-        log.info(aloneNew.getExternId());
         if (alreadyRead && toHolder) return Optional.empty();
         AloneNewDto letterToRecipient = AloneNewDto.builder()
                 .id(aloneNew.getId())
@@ -140,43 +137,63 @@ public class LocalisationService implements SimpleStringService {
 
     public String generateTextOfLetter(String reserveInfoString, AbstractTranscripter transcripter, Subject subject, Attention attention) {
         String formOfLetter;
-        if (subject == Subject.END_VOTING) formOfLetter = subject.name();
+        if (subject == Subject.END_VOTING)
+            formOfLetter = subject.name();
         else formOfLetter = "USER_NICK";
         String[] strings = reserveInfoString.split("!");
         String info;
-        if (Objects.equals(strings[6], "1")) {
+        if (attention != Attention.CONTACT_REQUESTER && Objects.equals(strings[6], "1")) {
             if (strings[0] == null || strings[0].isBlank())
                 info = String.join("", transcripter.getUnknown(), "&nbsp;", transcripter.getUser().toLowerCase());
             else info = String.join("", transcripter.getMatrixOfTextGeneration().get(formOfLetter),
                     strings[0]);
+            String text = switch (attention) {
+                case LINK -> transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("2"));
+                case VOTING -> transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("3"));
+                case CONTACT -> transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("4"));
+                default -> "";
+            };
             info = String.join("", info,
                     transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("1")),
-                    (attention == Attention.LINK) ? transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("2")) : transcripter.getMatrixOfTextGeneration().get(formOfLetter.concat("3")),
-                    "<em>", strings[2], "</em>");
-            if (attention != Attention.LINK) {
+                    text);
+            if (attention != Attention.CONTACT)
+                info = String.join("", info, "<em>", strings[2], "</em>");
+            if (attention != Attention.LINK && attention != Attention.CONTACT) {
+                info = String.join("", info, "&nbsp;", transcripter.getAnd(), "<br>");
                 if (strings[4] != null && !strings[4].isBlank()
                         && strings[3] != null && !strings[3].isBlank())
                     info = formAddDoubleTextName(info, strings[3], strings[4], transcripter);
                 else if (strings[3] != null && !strings[3].isBlank())
                     info = formAddSingleTextName(info, strings[3], transcripter);
             }
-            if (subject != Subject.END_VOTING) info = String.join("", info, "<br>", transcripter.getElection());
+            if (subject != Subject.END_VOTING)
+                info = String.join("", info, "<br>", transcripter.getElection());
         } else {
-            if (subject == Subject.END_VOTING
-                    && (attention == Attention.VOTING_REQUESTER || attention == Attention.CONTACT_REQUESTER || attention == Attention.LINK_REQUESTER)) {
+            boolean answer = (subject == Subject.END_VOTING
+                    && (attention == Attention.VOTING_REQUESTER || attention == Attention.LINK_REQUESTER));
+            if (answer) {
                 info = transcripter.getMatrixOfTextGeneration().get(attention.name().concat("1"));
                 if (strings[2] != null && !strings[2].isBlank())
                     info = String.join("", info,
-                            "<em>", strings[2], "</em>",
-                            transcripter.getMatrixOfTextGeneration().get(attention.name().concat("2")));
+                            "<em>", strings[2], "</em>");
+                if (attention == Attention.VOTING_REQUESTER)
+                    info = String.join("", info, "&nbsp;", transcripter.getAnd(), "<br>");
             } else {
                 info = transcripter.getMatrixOfTextGeneration().get(subject.name().concat("1"));
+                if (attention == Attention.CONTACT_REQUESTER) {
+                    if (strings[0] == null || strings[0].isBlank())
+                        info = String.join("", info, transcripter.getUnknown().toLowerCase(), "&nbsp;", transcripter.getUser().toLowerCase());
+                    else info = info.concat(strings[0]);
+                }
                 if (strings[2] != null && !strings[2].isBlank())
                     info = String.join("", info,
-                            "<em>", strings[2], "</em>",
-                            transcripter.getMatrixOfTextGeneration().get(subject.name().concat("2")));
+                            "<em>", strings[2], "</em>");
+                if (attention != Attention.VOTING_POSITIVE && attention != Attention.VOTING_NEGATIVE)
+                    info=info.concat(transcripter.getMatrixOfTextGeneration().get(subject.name().concat("2")));
             }
-            if (attention == Attention.VOTING_REQUESTER) {
+            if (attention == Attention.VOTING_REQUESTER || attention == Attention.VOTING_POSITIVE || attention == Attention.VOTING_NEGATIVE) {
+                if (subject != Subject.END_VOTING)
+                    info = String.join("", info, "&nbsp;", transcripter.getAnd(), "<br>");
                 if (strings[4] != null && !strings[4].isBlank()
                         && strings[3] != null && !strings[3].isBlank())
                     info = formAddDoubleTextName(info, strings[3], strings[4], transcripter);
@@ -184,19 +201,24 @@ public class LocalisationService implements SimpleStringService {
                     info = formAddSingleTextName(info, strings[3], transcripter);
             }
             if (!Objects.equals(strings[5], "0")) info = info.concat(String.valueOf(strings[5]));
+            if (attention == Attention.VOTING_POSITIVE
+                    || attention == Attention.VOTING_NEGATIVE
+                    || attention == Attention.LINK_POSITIVE
+                    || attention == Attention.LINK_NEGATIVE
+                    || answer) {
+                info = info.concat(transcripter.getMatrixOfTextGeneration().get(attention.name().concat("2")));
+            }
         }
         return info;
     }
 
     public String formAddSingleTextName(String info, String name, AbstractTranscripter transcripter) {
         return String.join("", info,
-                transcripter.getAnd(),
                 "<em>", name, "</em>");
     }
 
     public String formAddDoubleTextName(String info, String name1, String name2, AbstractTranscripter transcripter) {
         return String.join("", info,
-                transcripter.getAnd(),
                 transcripter.getAbsent(),
                 "<em>", name1, "</em>",
                 transcripter.getAnd(),

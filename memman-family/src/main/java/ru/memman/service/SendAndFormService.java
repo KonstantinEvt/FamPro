@@ -17,17 +17,15 @@ import java.util.*;
 public class SendAndFormService {
     private final LinkedList<DirectiveGuards> checkLevelDirective;
     private final LinkedList<DirectiveGuards> guardsLetters;
-    private final List<DirectiveGuards> contactDirective;
     private final LinkedList<List<ContactDto>> checkRelation;
 
 
     SendAndFormService(@Qualifier("checkLevelDirective") LinkedList<DirectiveGuards> checkLevelDirective,
                        @Qualifier("directiveGuards") LinkedList<DirectiveGuards> guardsLetters,
-                       @Qualifier("contactDirective") List<DirectiveGuards> contactDirective,
+
                        LinkedList<List<ContactDto>> checkRelation) {
         this.checkLevelDirective = checkLevelDirective;
         this.guardsLetters = guardsLetters;
-        this.contactDirective = contactDirective;
         this.checkRelation = checkRelation;
     }
 
@@ -113,6 +111,21 @@ public class SendAndFormService {
         guardsLetters.add(directiveGuards);
     }
 
+    public void sendMultiAttention(String userUuid, String personInfo1, String personInfo2, String personInfo3, Subject subject, SwitchPosition switchPosition, Localisation localisation, Set<String> guards) {
+        DirectiveGuards directiveGuards = DirectiveGuards.builder()
+                .created(new Timestamp(System.currentTimeMillis()))
+                .tokenUser(userUuid)
+                .operation(KafkaOperation.RENAME)
+                .localisation(Objects.requireNonNullElse(localisation,Localisation.RU))
+                .info1(personInfo1)
+                .info2(personInfo2)
+                .info3(personInfo3)
+                .subject(subject)
+                .guards(guards)
+                .switchPosition(switchPosition)
+                .build();
+        guardsLetters.add(directiveGuards);
+    }
     public void sendChangeInStorageByNegative(DeferredDirective directive, String person) {
         checkLevelDirective.add(DirectiveGuards.builder()
                 .tokenUser(directive.getTokenUser())
@@ -123,14 +136,6 @@ public class SendAndFormService {
         log.info("Directive to storage for remove parent-child link is send");
     }
 
-    public void formAndSendKinContacts(Set<String> guards) {
-        contactDirective.add(DirectiveGuards.builder()
-                .operation(KafkaOperation.ADD)
-                .switchPosition(SwitchPosition.MAIN)
-                .guards(guards)
-                .build());
-        log.info("Directive for contact is send");
-    }
     public void sendContactRelativeStatus(List<ContactDto> contactDtoList){
         checkRelation.add(contactDtoList);
     }

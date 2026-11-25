@@ -56,6 +56,8 @@ public class TaskResource {
     }
     @Bean("inlineResource")
     LinkedList<OnlineUserDto> inline(){return new LinkedList<>();}
+    @Bean("creatContact")
+    LinkedList<List<ContactDto>> creatContact(){return new LinkedList<>();}
     @Bean("systemRecipientHard")
     Recipient systemRecipientHard(){return Recipient.builder()
             .nickName("System")

@@ -29,7 +29,7 @@ public class RightsFileProcess implements Consumer<Message<List<DirectiveGuards>
                 rightsMap.merge(dr.getTokenUser(), dr.getGuards(), (x, y) -> {
                     x.addAll(y);
                     return x;
-                });
+                });log.info("Rights for this user {}", rightsMap.get(dr.getTokenUser()));
             }
             case REMOVE -> {
                 log.info("Removing rights directive: {}", dr);

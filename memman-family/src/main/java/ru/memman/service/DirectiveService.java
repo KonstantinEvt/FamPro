@@ -102,11 +102,11 @@ public class DirectiveService {
                 sendAndFormService.sendVotingDirective(dd, guardService.getMaxLevelGuards(dd.getDirectiveMembers().stream()
                         .map(DirectiveMember::getDirectiveMember)
                         .findFirst()
-                        .orElseThrow(() -> new RuntimeException("object under guarding not found in directive"))));
+                        .orElseThrow(() -> new RuntimeException("object under guarding not found in directive")), true));
             } else {
                 sendAndFormService.sendVotingDirective(dd, dd.getDirectiveMembers().stream()
                         .map(DirectiveMember::getDirectiveMember)
-                        .flatMap(x -> guardService.getMaxLevelGuards(x).stream())
+                        .flatMap(x -> guardService.getMaxLevelGuards(x, true).stream())
                         .collect(Collectors.toSet()));
             }
         }
@@ -127,10 +127,10 @@ public class DirectiveService {
         ShortFamilyMember processMemberKeeper;
         if (deferredDirective.getDirectiveKeeper() == null) {
             processMemberKeeper = processMembers.stream().filter(x -> !Objects.equals(x.getUuid(), mainMember.getUuid())).findFirst().orElseThrow(() -> new RuntimeException("processMembers are empty"));
-
         } else {
             processMemberKeeper = processMembers.stream().filter(x -> Objects.equals(x.getUuid(), deferredDirective.getDirectiveKeeper())).findFirst().orElseThrow();
         }
+        Set<String> nearestGuards = guardService.getMaxLevelGuards(processMemberKeeper, true);
         directiveRepo.delete(deferredDirective);
 
         Set<String> setLinkedStatus = new HashSet<>();
@@ -148,15 +148,19 @@ public class DirectiveService {
             if (existOtherDirective.isEmpty()) {
                 processMember.setCheckStatus(fastCheck);
                 if (fastCheck == CheckStatus.LINKED) setLinkedStatus.add(processMember.getUuid().toString());
-                else if (fastCheck == CheckStatus.CHECKED) setCheckedStatus.add(processMember.getUuid().toString());
+                else if (fastCheck == CheckStatus.CHECKED) {
+                    processMember.setCreator(null);
+                    setCheckedStatus.add(processMember.getUuid().toString());
+                }
             }
             if (fastCheck == CheckStatus.UNCHECKED) repair = true;
         }
-
         processMembers.remove(mainMember);
         Family mainFamily = memberService.getPrimeFamily(mainMember);
         if (switchPosition == SwitchPosition.MAIN) {
             Family processFamily = memberService.getPrimeFamily(processMemberKeeper);
+            mainMember.setFatherInfo(processMemberKeeper.getFatherInfo());
+            mainMember.setMotherInfo(processMemberKeeper.getMotherInfo());
             familyService.addPersonToFamily(processFamily, mainMember, RoleInFamily.CHILD, FamilyLevel.PRIMARY);
             familyMemberLinkService.changeFamilyLink(mainMember, mainFamily, processFamily);
             if (mainMember.getActiveFamily() != null && Objects.equals(mainMember.getActiveFamily().getId(), mainFamily.getId()))
@@ -375,7 +379,14 @@ public class DirectiveService {
         mainMember.setLastUpdate(new Timestamp(System.currentTimeMillis()));
         memberService.flush();
 
-
+        sendAndFormService.sendMultiAttention(deferredDirective.getTokenUser(),
+                mainMember.getFullName(),
+                (switchPosition == SwitchPosition.MAIN) ? mainMember.getFatherInfo() : processMemberKeeper.getFullName(),
+                (switchPosition == SwitchPosition.MAIN) ? mainMember.getMotherInfo() : null,
+                Subject.VOTING_POSITIVE,
+                deferredDirective.getSwitchPosition(),
+                deferredDirective.getLocalisation(),
+                nearestGuards);
         if (!setCheckedStatus.isEmpty())
             sendAndFormService.formDirectiveToStorageForChangeStatus(deferredDirective.getTokenUser(), null, null, KafkaOperation.RENAME, setCheckedStatus, CheckStatus.CHECKED);
         if (!setLinkedStatus.isEmpty())
@@ -395,7 +406,13 @@ public class DirectiveService {
         Set<ShortFamilyMember> processMembers = directiveMembers.stream().map(DirectiveMember::getDirectiveMember).collect(Collectors.toSet());
         SwitchPosition switchPosition = deferredDirective.getSwitchPosition();
         directiveRepo.delete(deferredDirective);
-
+        ShortFamilyMember processMemberKeeper;
+        if (deferredDirective.getDirectiveKeeper() == null) {
+            processMemberKeeper = processMembers.stream().filter(x -> !Objects.equals(x.getUuid(), mainMember.getUuid())).findFirst().orElseThrow(() -> new RuntimeException("processMembers are empty"));
+        } else {
+            processMemberKeeper = processMembers.stream().filter(x -> Objects.equals(x.getUuid(), deferredDirective.getDirectiveKeeper())).findFirst().orElseThrow();
+        }
+        Set<String> nearestGuards = guardService.getMaxLevelGuards(processMemberKeeper, true);
         Set<String> setLinkedStatus = new HashSet<>();
         Set<String> setCheckedStatus = new HashSet<>();
         Set<String> setUnCheckedStatus = new HashSet<>();
@@ -465,21 +482,28 @@ public class DirectiveService {
             sendAndFormService.formDirectiveToStorageForChangeStatus(deferredDirective.getTokenUser(), null, null, KafkaOperation.RENAME, setCheckedStatus, CheckStatus.CHECKED);
         if (!setLinkedStatus.isEmpty())
             sendAndFormService.formDirectiveToStorageForChangeStatus(deferredDirective.getTokenUser(), null, null, KafkaOperation.RENAME, setLinkedStatus, CheckStatus.LINKED);
-
+        sendAndFormService.sendMultiAttention(deferredDirective.getTokenUser(),
+                mainMember.getFullName(),
+                (switchPosition == SwitchPosition.MAIN) ? mainMember.getFatherInfo() : processMemberKeeper.getFullName(),
+                (switchPosition == SwitchPosition.MAIN) ? mainMember.getMotherInfo() : null,
+                Subject.VOTING_NEGATIVE,
+                deferredDirective.getSwitchPosition(),
+                deferredDirective.getLocalisation(),
+                nearestGuards);
     }
 
     @Transactional
     public void setLinkGuardFromVotingDirective(String directiveUuid) {
         DeferredDirective directive = directiveRepository.getLinkingDirective(UUID.fromString(directiveUuid)).orElseThrow(() -> new RuntimeException("directive is missing"));
-        guardService.creatLinkingGuard(directive.getDirectiveMember(), directive.getTokenUser(),directive.getLocalisation());
+        guardService.creatLinkingGuard(directive.getDirectiveMember(), directive.getTokenUser(), directive.getInfo(), directive.getLocalisation(), false);
         log.info("New guard is created");
         cloakDirective.add(Directive.builder()
                 .operation(KafkaOperation.EDIT)
-                .tokenUser(directive.getInfo())
+                .tokenUser(directive.getLogNameUser())
                 .person(directive.getTokenUser())
                 .build());
         guardService.formKinContacts(directive.getDirectiveMember());
-       //        sendAndFormService.formAndSendKinContacts(memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(directive.getDirectiveMember()),true).stream().map(UUID::toString).collect(Collectors.toSet()));
+        //        sendAndFormService.formAndSendKinContacts(memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(directive.getDirectiveMember()),true).stream().map(UUID::toString).collect(Collectors.toSet()));
         directiveRepo.delete(directive);
 
     }
@@ -492,7 +516,7 @@ public class DirectiveService {
         shortFamilyMember.setLastUpdate(new Timestamp(System.currentTimeMillis()));
         memberService.updateMember(shortFamilyMember);
         sendAndFormService.formDirectiveToStorageForChangeStatus(directive.getTokenUser(), shortFamilyMember.getUuid().toString(), null, KafkaOperation.RENAME, null, CheckStatus.CHECKED);
-        sendAndFormService.sendAttentionToUser(directive.getTokenUser(), shortFamilyMember.getFullName(), null, Attention.LINK,directive.getLocalisation());
+        sendAndFormService.sendMultiAttention(directive.getTokenUser(), shortFamilyMember.getFullName(), null, null, Subject.LINK_NEGATIVE, SwitchPosition.BURIAL, directive.getLocalisation(), guardService.getMaxLevelGuards(shortFamilyMember, false));
         log.info("reject request for linking");
         directiveRepo.delete(directive);
     }

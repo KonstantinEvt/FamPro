@@ -141,7 +141,9 @@ public class ActualUserService {
             fromBaseUser.setSecretLevelPhone(user.getSecretLevelPhone());
         if (user.getMainPhone() != null) fromBaseUser.setMainPhone(user.getMainPhone());
         if (user.getMainEmail() != null) fromBaseUser.setMainEmail(user.getMainPhone());
+        log.info("User {} instantly updated", user);
         onlineUserRepository.update(fromBaseUser);
+        if (actualUserHolder.containInHolder(user.getExternUuid())) actualUserHolder.addActualUser(fromBaseUser);
     }
     @Transactional
     public void addActualUser(BaseUser baseUser) {

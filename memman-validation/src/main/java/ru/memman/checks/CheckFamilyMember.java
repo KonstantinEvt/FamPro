@@ -116,7 +116,6 @@ public class CheckFamilyMember {
         }
         if (fioDto.getId() != null) enable = true;
         if (fioDto.getUuid() != null) enable = true;
-        System.out.println(fioDto);
         return enable;
     }
 

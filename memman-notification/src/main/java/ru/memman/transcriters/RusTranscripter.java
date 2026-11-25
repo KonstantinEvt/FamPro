@@ -102,16 +102,25 @@ public class RusTranscripter implements AbstractTranscripter {
             new AbstractMap.SimpleEntry<>(Subject.NOT_FULLY.name().concat("2"), "<br>неполна."),
             new AbstractMap.SimpleEntry<>("USER_NICK", "Пользователь с ником <em>(на момент запроса)</em>: <strong>"),
             new AbstractMap.SimpleEntry<>("USER_NICK1", "</strong> хочет "),
-            new AbstractMap.SimpleEntry<>("USER_NICK2", "cвязать сябя с персоной:<br>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK2", "cвязать себя с персоной:<br>"),
             new AbstractMap.SimpleEntry<>("USER_NICK3", "установить родственную связь между:<br>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK4", "установить c Вами контакт"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name(), "Члены семьи закончили голосование по запросу пользователя с ником <em>(на момент запроса)</em>: <strong>"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("1"), "</strong> который хотел "),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("2"), "cвязать сябя с персоной:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("3"), "установить родственную связь между:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.LINK_REQUESTER.name().concat("1"), "Члены семьи закончили голосование на Вашу связь с персоной:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.LINK_REQUESTER.name().concat("2"), "<br>Ждите результат."),
-            new AbstractMap.SimpleEntry<>(Attention.CONTACT_REQUESTER.name().concat("1"), "Пользователь:<br>"),
-            new AbstractMap.SimpleEntry<>(Attention.CONTACT_REQUESTER.name().concat("2"), "<br>рассмотрел Ваш запрос на контакт. Ждите результат."),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_POSITIVE.name().concat("1"), "Члены семьи согласились на запрашиваемую связь между:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_POSITIVE.name().concat("2"), "<br>Проверьте контакты и семейное древо"),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_NEGATIVE.name().concat("1"), "Члены семьи отклонили запрашиваемую связь между:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_NEGATIVE.name().concat("2"), "<br>Поля связи(ей) очищены"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT.name().concat("1"), "Вы запросили контант с пользователем <em>(на момент запроса)</em>: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT.name().concat("2"), "</strong>. <br>Он рассматривает Ваш запрос."),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_POSITIVE.name().concat("1"), "Контакт с пользователем: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_POSITIVE.name().concat("2"), "</strong> установлен.<br>Проверьте контакты."),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("1"), "Контакт с пользователем: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("2"), "</strong> отклонен."),
             new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("1"), "Члены семьи закончили голосование по Вашему запроу о родственной связи между:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("2"), "<br>Ждите результат.")
     );
@@ -134,22 +143,22 @@ public class RusTranscripter implements AbstractTranscripter {
 
     @Override
     public String getAbsent() {
-        return "отсутствующими в базе родителями";
+        return "отсутствующим(и) в базе родителями:<br>";
     }
 
     @Override
-    public String getInfoNotFully() {
-        return "(Информация не полна) ";
+    public String getRequestExist() {
+        return "Запрос уже совершен";
     }
 
     @Override
-    public String getIncorrectInfo() {
-        return "Неверная информация";
+    public String getIncorrectRequest() {
+        return "Неверный запрос";
     }
 
     @Override
-    public String getBirthdayString() {
-        return " . Дата рождения: ";
+    public String getRequestIsDone() {
+        return "Запрос оправлен";
     }
 
     @Override
@@ -159,7 +168,7 @@ public class RusTranscripter implements AbstractTranscripter {
 
     @Override
     public String getUnknown() {
-        return "Неизестный";
+        return "<strong>Неизестный</strong>";
     }
 
     @Override
@@ -168,8 +177,8 @@ public class RusTranscripter implements AbstractTranscripter {
     }
 
     @Override
-    public String getPerson() {
-        return "персона";
+    public String getNotFound() {
+        return "Пользователь не найден";
     }
 
     @Override

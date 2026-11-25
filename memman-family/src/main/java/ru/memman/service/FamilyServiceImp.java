@@ -95,7 +95,7 @@ public class FamilyServiceImp implements SimpleFamilyService {
     public Family changeFamilyByRemoveParentLink(Changing changing,
                                                  Family primeFamily,
                                                  ShortFamilyMember mainMember,
-                                                 FamilyMemberDto mainDto                                                ) {
+                                                 FamilyMemberDto mainDto) {
         if ((changing.getChangingFather().ordinal() > 4) && (changing.getChangingMother().ordinal() > 4)) {
             if (mainMember.getFatherUuid() != null || mainMember.getMotherUuid() != null)
                 memberService.removeBothParentLinks(mainMember);
@@ -109,7 +109,7 @@ public class FamilyServiceImp implements SimpleFamilyService {
             if (changing.getChangingFather().ordinal() > 4) {
                 if (mainMember.getFatherUuid() != null)
                     if (mainMember.getMotherUuid() != null)
-                        memberService.removeLinkWithParent(mainMember, mainMember.getFatherUuid(),mainMember.getMotherUuid());
+                        memberService.removeLinkWithParent(mainMember, mainMember.getFatherUuid(), mainMember.getMotherUuid());
                     else memberService.removeBothParentLinks(mainMember);
                 else if (!changing.isOneChildInFamily())
                     memberService.removePrimeMembersRelation(mainMember, primeFamily.getChildren());
@@ -119,7 +119,7 @@ public class FamilyServiceImp implements SimpleFamilyService {
             if (changing.getChangingMother().ordinal() > 4) {
                 if (mainMember.getMotherUuid() != null)
                     if (mainMember.getFatherUuid() != null)
-                        memberService.removeLinkWithParent(mainMember, mainMember.getMotherUuid(),mainMember.getFatherUuid());
+                        memberService.removeLinkWithParent(mainMember, mainMember.getMotherUuid(), mainMember.getFatherUuid());
                     else memberService.removeBothParentLinks(mainMember);
                 else if (!changing.isOneChildInFamily())
                     memberService.removePrimeMembersRelation(mainMember, primeFamily.getChildren());
@@ -135,11 +135,11 @@ public class FamilyServiceImp implements SimpleFamilyService {
             changing.setOneChildInFamily(true);
             return newFamily;
         } else {
-            if (changing.getChangingMother().ordinal()<4&&changing.getChangingMother().ordinal()!=2) {
+            if (changing.getChangingMother().ordinal() < 4 && changing.getChangingMother().ordinal() != 2) {
                 primeFamily.setWifeInfo(mainDto.getMotherInfo());
                 primeFamily.setWife(null);
             }
-            if (changing.getChangingFather().ordinal()<4&&changing.getChangingFather().ordinal()!=2) {
+            if (changing.getChangingFather().ordinal() < 4 && changing.getChangingFather().ordinal() != 2) {
                 primeFamily.setHusbandInfo(mainDto.getFatherInfo());
                 primeFamily.setHusband(null);
             }

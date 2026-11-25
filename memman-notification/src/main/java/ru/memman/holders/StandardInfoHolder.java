@@ -111,7 +111,6 @@ public class StandardInfoHolder {
                         .filter(x -> Objects.equals(x.getAttention(), Attention.SYSTEM))
                         .sorted(Comparator.comparing(AloneNew::getCreationDate))
                         .map(aloneNewMapper::entityToDto)
-                        .peek(System.out::println)
                         .toList());
 
             } else letterWithLocalisations = new ArrayList<>();

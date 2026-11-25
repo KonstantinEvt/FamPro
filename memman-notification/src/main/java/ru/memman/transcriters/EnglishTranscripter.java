@@ -56,14 +56,23 @@ public class EnglishTranscripter implements AbstractTranscripter {
             new AbstractMap.SimpleEntry<>("USER_NICK1","</strong> want "),
             new AbstractMap.SimpleEntry<>("USER_NICK2","linking himself with person:<br>"),
             new AbstractMap.SimpleEntry<>("USER_NICK3","set relationship between:<br>"),
-            new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name(), "The family members have completed the voting based on the request of user with nickname <em>(на момент запроса)</em>: <strong>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK4", "set contact with you"),
+            new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name(), "The family members have completed the voting based on the request of user with nickname <em>(on request moment)</em>: <strong>"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("1"), "</strong> which wanted "),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("2"), "linking himself with person:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("3"), "set relationship between:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.LINK_REQUESTER.name().concat("1"), "The family members have completed the voting based on the your request for linking with person:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.LINK_REQUESTER.name().concat("2"), "<br>Waiting result."),
-            new AbstractMap.SimpleEntry<>(Attention.CONTACT_REQUESTER.name().concat("1"), "User:<br>"),
-            new AbstractMap.SimpleEntry<>(Attention.CONTACT_REQUESTER.name().concat("2"), "<br>has reviewed your request for contact. Waiting result."),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_POSITIVE.name().concat("1"), "The family members agreed to the requested relationship between:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_POSITIVE.name().concat("2"), "<br>Check contacts and family tree."),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_NEGATIVE.name().concat("1"), "The family members decline to the requested relationship between:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.VOTING_NEGATIVE.name().concat("2"), "<br>Relations field(s) has cleaned"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT.name().concat("1"), "You requested to set contact with user <em>(on request moment)</em>: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT.name().concat("2"), "</strong>. <br>He will review your request. Waiting result."),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_POSITIVE.name().concat("1"), "Contact with user: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_POSITIVE.name().concat("2"), "</strong> was set.<br>Check contacts."),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("1"), "Contact with user: <strong>"),
+            new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("2"), "</strong> was rejected."),
             new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("1"), "The family members have completed the voting based on the your request for set relationship between:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("2"), "<br>Waiting result.")
     );
@@ -85,7 +94,7 @@ public class EnglishTranscripter implements AbstractTranscripter {
 
     @Override
     public String getAbsent() {
-        return "absent in database parents";
+        return "absent in database parent(s):<br>";
     }
     @Override
     public String getElection() {
@@ -97,28 +106,27 @@ public class EnglishTranscripter implements AbstractTranscripter {
     }
     @Override
     public String getUnknown() {
-        return "Unknown";}
+        return "<strong>Unknown</strong>";}
     @Override
-    public String getPerson() {
-        return "person";
+    public String getNotFound() {
+        return "User not found";
     }
     @Override
     public String getRequest() {
         return "Your request ";
     }
     @Override
-    public String getInfoNotFully() {
-        return CheckStatus.NOT_FULLY.getComment();
+    public String getRequestExist() {
+        return "Request is already exist";
+    }
+    @Override
+    public String getIncorrectRequest() {
+        return "Uncorrected request";
     }
 
     @Override
-    public String getIncorrectInfo() {
-        return CheckStatus.UNCORRECTED.getComment();
-    }
-
-    @Override
-    public String getBirthdayString() {
-        return " . Birthday: ";
+    public String getRequestIsDone() {
+        return "Request is send";
     }
 
     @Override

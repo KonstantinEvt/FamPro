@@ -76,9 +76,10 @@ public class RecipientService implements SimpleStringService {
 
     @Transactional
     public void mergeRecipient(OnlineUserDto onlineUserDto) {
-        onlineUserDto.setSendOver(false);
-        if (onlineUserDto.getExternUuid() == null) inline.add(onlineUserDto);
-        else {
+        if (onlineUserDto.getExternUuid() == null) {
+            onlineUserDto.setSendOver(false);
+            inline.add(onlineUserDto);
+        } else {
             Optional<Recipient> recipient = recipientRepository.getRecipientByExternId(onlineUserDto.getExternUuid());
             log.info("User inline: {}", onlineUserDto);
             StandardInfo standardInfo;
@@ -148,7 +149,8 @@ public class RecipientService implements SimpleStringService {
                     standardInfo = reloadInfo;
                 }
             }
-            if (onlineUserDto.isOnline()) {
+            if (onlineUserDto.isOnline() && onlineUserDto.isSendOver()) {
+                onlineUserDto.setSendOver(false);
                 int com = standardInfo.viewNewGlobalMessage(standardInfoHolder.getCommonGlobalMask(), standardInfo.getCommonGlobalRead());
                 int sys = standardInfo.viewNewGlobalMessage(standardInfoHolder.getSystemGlobalMask(), standardInfo.getSystemGlobalRead());
                 onlineUserDto.setNewsCounts(new int[]{
@@ -159,9 +161,10 @@ public class RecipientService implements SimpleStringService {
                         standardInfo.getCounts()[4]
                 });
                 inline.add(onlineUserDto);
-            } else recipient.ifPresent(x -> directiveRights.add(List.of(DirectiveGuards.builder().operation(KafkaOperation.EXIT)
-                    .tokenUser(x.getExternUuid())
-                    .build())));
+            } else
+                recipient.ifPresent(x -> directiveRights.add(List.of(DirectiveGuards.builder().operation(KafkaOperation.EXIT)
+                        .tokenUser(x.getExternUuid())
+                        .build())));
         }
     }
 
@@ -199,8 +202,8 @@ public class RecipientService implements SimpleStringService {
         List<AloneNew> receivedLetters = recipient.getReceivedLetters();
         if (receivedLetters != null && !receivedLetters.isEmpty()) {
             List<AloneNew> listWithSenders = notificationRepo.getFullLettersWithSenders(receivedLetters);
-            List<AloneNewDto> dtoList=new ArrayList<>();
-            List<DirectiveGuards> list=new ArrayList<>();
+            List<AloneNewDto> dtoList = new ArrayList<>();
+            List<DirectiveGuards> list = new ArrayList<>();
             for (AloneNew letter :
                     listWithSenders) {
                 Recipient from = letter.getSendFrom();
@@ -209,12 +212,12 @@ public class RecipientService implements SimpleStringService {
                     if (from == null) x.setHidden(false);
                     else x.setHidden(from.getSecretLevelPhoto() != SecretLevel.OPEN);
                     dtoList.add(x);
-                    DirectiveGuards dr= standardInfoHolder.rightsConfirm(x, recipient.getExternUuid(), from != null && from.isExistPrimePhoto() && !x.isHidden());
-                    if (dr!=null) list.add(dr);
+                    DirectiveGuards dr = standardInfoHolder.rightsConfirm(x, recipient.getExternUuid(), from != null && from.isExistPrimePhoto() && !x.isHidden());
+                    if (dr != null) list.add(dr);
                 });
             }
-            directiveRights.add(list);
-            standardInfoHolder.addLetterPackToHolderRecipient(dtoList,recipient.getExternUuid());
+            if (!list.isEmpty()) directiveRights.add(list);
+            standardInfoHolder.addLetterPackToHolderRecipient(dtoList, recipient.getExternUuid());
         }
         standardInfo.getSystemGlobalRead().addAll(recipient.getSystemReading().chars().map(x -> x - 48).boxed().toList());
         standardInfo.getCommonGlobalRead().addAll(recipient.getCommonReading().chars().map(x -> x - 48).boxed().toList());

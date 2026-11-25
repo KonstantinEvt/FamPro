@@ -85,11 +85,27 @@ public class RealManRepository {
         return realMens;
     }
     @Transactional
+    public void flush() {
+        try {
+            entityManager.flush();
+        } catch (RuntimeException e) {
+            log.warn("realMens not flushed");
+        }
+    }
+    @Transactional
     public void detach(RealMen realMen) {
         try {
             entityManager.detach(realMen);
         } catch (RuntimeException e) {
             log.warn("realMen: {} not detached", realMen.getNickName());
+        }
+    }
+    @Transactional
+    public void detachAll(Collection<RealMen> realMen) {
+        try {
+            realMen.forEach(x->entityManager.detach(x));
+        } catch (RuntimeException e) {
+            log.warn("users not detached");
         }
     }
 }

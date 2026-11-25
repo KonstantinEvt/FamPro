@@ -1,8 +1,10 @@
 let alternateLanguish = new Map([]);
 let activeAlt = '';
+let activeAddressList = [];
 
-async function menuFunc3100(uuidUser, name) {
+async function menuFunc3100(uuidUser, name, attention) {
     alternateLanguish.clear();
+    activeAddressList = [];
     console.log("Contacts are painted");
     document.getElementById("mainPanel").innerHTML = `<div style="vertical-align: top;"><div style="text-shadow: -1px -1px 0 #f1f1f1,
                             1px -1px 0 #f1f1f1,
@@ -20,6 +22,7 @@ async function menuFunc3100(uuidUser, name) {
                     type="button" data-bs-toggle="offcanvas" data-bs-target="#contactTab" 
                     onmouseover="backgroundChange('contactButton','#ffc107')"
                     onmouseout="backgroundChange('contactButton','rgb(255,255,255,50%)')"
+                    onclick="getContacts()"
                     aria-controls="offcanvasRight">${langMatrix.get("contacts")}
                 </button>  
             </span>
@@ -42,23 +45,23 @@ async function menuFunc3100(uuidUser, name) {
             </span>        
         </div>   
       
-    <div class="offcanvas offcanvas-end" data-bs-scroll="true" tabindex="-1" id="contactTab" style="width: 250px"
+    <div class="offcanvas offcanvas-end" data-bs-scroll="true" tabindex="-1" id="contactTab" style="width: 290px"
      aria-labelledby="contactTab">
         <div class="offcanvas-header">
             <h5 class="offcanvas-title" id="contactTabLabel">${langMatrix.get("contacts")}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
-        <div class="offcanvas-body" style="text-align: left; font-size: 10px" id="contactTabForm">${globalTexts.get(3109)}
+        <div class="offcanvas-body" style="padding:5px 5px 5px 10px; text-align: left; font-size: 10px" id="contactTabForm">${globalTexts.get(3109)}
         </div>
     </div>
     <div id="form-place" style="padding:0;margin:0"></div></div>
 `;
     drawNewsCounts();
-    menuFunc3110(uuidUser, name);
+    menuFunc3110(uuidUser, name, attention);
     await getContacts();
 }
 
-function menuFunc3110(uuidUser, name) {
+function menuFunc3110(uuidUser, name, attention) {
     document.getElementById("commun-title").innerHTML = globalTexts.get(3101);
     let pictureUrl = URL.createObjectURL(defaultPhotos.borderImage);
     let temp = `
@@ -69,7 +72,7 @@ function menuFunc3110(uuidUser, name) {
              --bs-accordion-btn-bg: rgba(255,255,255,1);
              --bs-accordion-bg: rgba(255,255,255,0.75); 
              --bs-accordion-active-bg: #eaecbd;  
-             --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem #ffc107; padding-top: 4px" id="messageAccord" >
+             --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem #eddca8; padding-top: 4px" id="messageAccord" >
         <div class="accordion-item">
             <div class="accordion-header">
                <button class="accordion-button" style="padding-bottom:8px; padding-top:8px; color: darkred;text-align: center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReceiver" aria-expanded="true" aria-controls="collapseReceiver">
@@ -82,18 +85,18 @@ function menuFunc3110(uuidUser, name) {
                     <label for="sendingTo" style="color: chocolate; padding-top: 5px">${langMatrix.get("whom")}</label>
                         <textarea style="margin-left:4%; width:95%" rows="2" cols="50" class="form-control" type="text" id="sendingTo" name="sendingTo" placeholder="${globalTexts.get(3112)}"></textarea>
                         <button id="contactCarouselButton" class="btn btn-outline-warning" style="margin: 10px 0 0 36%; width:28%; color: darkred" type="button" style="background:rgb(255,255,255,50%); font-family: 'Times New Roman', serif; font-size: 14px; text-align: center; color: darkred; margin: 12px 0 0 0;padding: 2px 5px 2px 5px;"
-                            onmouseover="backgroundChange('contactCarouselButton','#ffc107')" onmouseout="backgroundChange('contactCarouselButton','rgb(255,255,255,50%)')"  data-bs-toggle="modal" data-bs-target="#selectWhom" >${langMatrix.get("carousel")}</button>     
+                            onmouseover="backgroundChange('contactCarouselButton','#ffc107')" onmouseout="backgroundChange('contactCarouselButton','rgb(255,255,255,50%)')"  data-bs-toggle="modal" data-bs-target="#selectWhom" onclick="drawSelectContact()">${langMatrix.get("carousel")}</button>     
                         <div class="modal fade" id="selectWhom" tabindex="-1" aria-labelledby="selectContacts" aria-hidden="true">
-                            <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-dialog modal-dialog-centered" style="min-width:70%">
                                 <div class="modal-content">
                                     <div class="modal-header" style="background-color:#eaecbd;">
                                         <div class="modal-title" id="selectContacts" style="color: darkred; text-align: center">${globalTexts.get(3113)}</div>
                                     </div>
-                                    <div class="modal-body">        
-                                        <div id="contactCarouselPlace"></div>
+                                    <div class="modal-body" style="margin-top: 20px">        
+                                        <div id="contactCarouselPlace"  style="justify-content: center; display:flex"></div>
                                     </div>
                                     <div class="modal-footer">
-        <button type="button" class="btn btn-outline-warning" id="acceptReceiversButton" onmouseover="backgroundChange('acceptReceiversButton','#ffc107')" onmouseout="backgroundChange('acceptReceiversButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" onclick="addAlternate()">${langMatrix.get("select")}</button>
+        <button type="button" class="btn btn-outline-warning" id="acceptReceiversButton" onmouseover="backgroundChange('acceptReceiversButton','#ffc107')" onmouseout="backgroundChange('acceptReceiversButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" onclick="selectAddressList()">${langMatrix.get("select")}</button>
         <button type="button" class="btn btn-outline-warning" id="declineReceiversButton" onmouseover="backgroundChange('declineReceiversButton','#ffc107')" onmouseout="backgroundChange('declineReceiversButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" aria-label="Close">${langMatrix.get("cansel")}</button>
                                     </div>
                                 </div>
@@ -183,11 +186,6 @@ function menuFunc3110(uuidUser, name) {
                         </div>
                     </div>                  
                     </div>
-
-                    
-<!--                    <div style="font-size: larger; font-family: 'Times New Roman',serif; text-align: center">Photo Result: -->
-<!--        <span style="font-size: larger;font-family: bold,'Monotype Corsiva',serif" id="resultSaveNewsPhoto"></span></div>-->
-                    
                 </div>
             </div>
         </div>
@@ -195,10 +193,26 @@ function menuFunc3110(uuidUser, name) {
     </div>
     </div>
     <button id="submitButton" class="btn btn-outline-warning" type="button" style="background:rgb(255,255,255,50%); font-family: 'Times New Roman', serif; font-size: 18px; text-align: center; color: darkred; margin: 12px 0 0 0;padding: 2px 5px 2px 5px;"
-onmouseover="backgroundChange('submitButton','#ffc107')" onmouseout="backgroundChange('submitButton','rgb(255,255,255,50%)')" onclick="submitMessage('${uuidUser}')">${langMatrix.get("send")}</button>     
+onmouseover="backgroundChange('submitButton','#ffc107')" onmouseout="backgroundChange('submitButton','rgb(255,255,255,50%)')" onclick="submitMessage('${uuidUser}','${attention}')">${langMatrix.get("send")}</button>     
     
     </form>
     </div>
+    <button id="attentionInput"  data-bs-toggle="modal" data-bs-target="#nooby" hidden="hidden"></button>     
+      
+    <div class="modal fade" id="nooby" tabindex="-1" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered" style="min-width:70%">
+                                <div class="modal-content">
+                                    <div class="modal-header" style="background-color:#eaecbd;">
+                                        <div class="modal-title" style="color: darkred; text-align: center">${globalTexts.get(3115)}</div>
+                                    </div>
+                                    <div class="modal-body">        
+                                        <div style="text-align: center">${globalTexts.get(3116)}</div>
+                                    </div>
+                                     <div class="modal-footer">
+        <button type="button" class="btn btn-outline-warning" onmouseover="backgroundChange('declineAlternateButton','#ffc107')" onmouseout="backgroundChange('declineAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" aria-label="Close">${langMatrix.get("cansel")}</button>
+                                    </div>
+                                </div>
+                            </div></div>
     <div id="resultListCreateMessage"></div>
 `
 
@@ -211,54 +225,39 @@ onmouseover="backgroundChange('submitButton','#ffc107')" onmouseout="backgroundC
         document.getElementById(`contactCarouselButton`).hidden = true;
     }
     drawSelectForm();
-    drawContactCarousel();
+}
+
+function drawSelectContact() {
+    const el = document.getElementById('sendingTo');
+    for (let singleContact of contacts.values()) {
+        if (document.getElementById(`car${singleContact.externId}`) !== null) document.getElementById(`car${singleContact.externId}`).checked = false;}
+    if (el.value !== null) {
+        let checked = getContactsByString(el.value);
+        for (let checkedElement of checked) {
+            if (document.getElementById(`car${checkedElement}`) !== undefined && document.getElementById(`car${checkedElement}`) !== null) document.getElementById(`car${checkedElement}`).checked = true;
+        }
+    }
 }
 
 function drawContactCarousel() {
-    document.getElementById("contactCarouselPlace").innerHTML = ``
-    //     `<div id="carouselExampleCaptions" class="carousel slide" data-bs-ride="carousel">
-    //     <div class="carousel-indicators">
-    //         <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="0" class="active"
-    //                 aria-current="true" aria-label="Slide 1"></button>
-    //         <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="1"
-    //                 aria-label="Slide 2"></button>
-    //         <button type="button" data-bs-target="#carouselExampleCaptions" data-bs-slide-to="2"
-    //                 aria-label="Slide 3"></button>
-    //     </div>
-    //     <div class="carousel-inner">
-    //         <div class="carousel-item active">
-    //             <img src="..." class="d-block w-100" alt="...">
-    //                 <div class="carousel-caption d-none d-md-block">
-    //                     <h5>Метка первого слайда</h5>
-    //                     <p>Некоторый репрезентативный заполнитель для первого слайда.</p>
-    //                 </div>
-    //         </div>
-    //         <div class="carousel-item">
-    //             <img src="..." class="d-block w-100" alt="...">
-    //                 <div class="carousel-caption d-none d-md-block">
-    //                     <h5>Метка второго слайда</h5>
-    //                     <p>Некоторый репрезентативный заполнитель для второго слайда.</p>
-    //                 </div>
-    //         </div>
-    //         <div class="carousel-item">
-    //             <img src="..." class="d-block w-100" alt="...">
-    //                 <div v="carousel-caption d-none d-md-block">
-    //                     <h5>Метка третьего слайда</h5>
-    //                     <p>Некоторый репрезентативный заполнитель для третьего слайда.</p>
-    //                 </div>
-    //         </div>
-    //     </div>
-    //     <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleCaptions"
-    //             data-bs-slide="prev">
-    //         <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-    //         <span class="visually-hidden">Предыдущий</span>
-    //     </button>
-    //     <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleCaptions"
-    //             data-bs-slide="next">
-    //         <span class="carousel-control-next-icon" aria-hidden="true"></span>
-    //         <span class="visually-hidden">Следующий</span>
-    //     </button>
-    // </div>`
+    console.log(contacts.size);
+    if (contacts.size !== 0) {
+        let temp = ``;
+        let defaultPhoto = URL.createObjectURL(defaultPhotos.person);
+        for (let contactListElement of contacts.values()) {
+            let tempImg;
+            if (contactListElement.img === "") tempImg = defaultPhoto; else tempImg = URL.createObjectURL(contactListElement.img);
+            temp += `<div class="card" style="height:110px; align-items:center;min-width:80px; max-width: 80px; border:0; margin: 0; padding: 0">
+                    <div class="card-title" style="margin: 0;font-size: 16px; color: darkred">${contactListElement.name}</div>
+                        <div style="width: 55px; height:55px; align-items:center;justify-content: center; display: flex;"><img src="${tempImg}" id="carImg${contactListElement.externId}" style="max-height:60px; min-width:40px; max-width:60px" class="img-fluid rounded-start rounded-end" alt="tytPhoto"></div>           
+                    <div class="form-check form-switch">   
+                        <input class="form-check-input" type="checkbox" name="car${contactListElement.externId}" id="car${contactListElement.externId}">
+                        </div></div>`;
+            if (contactListElement.img !== "") URL.revokeObjectURL(contactListElement.img);
+        }
+        URL.revokeObjectURL(defaultPhotos.person);
+        document.getElementById("contactCarouselPlace").innerHTML = `<div class="card-group row row-cols-1 row-cols-md-2 g-4">` + temp + `</div>`;
+    } else document.getElementById("contactCarouselPlace").innerHTML = globalTexts.get(3109);
 }
 
 function drawSelectForm() {
@@ -271,6 +270,19 @@ function drawSelectForm() {
     temp += `</select>`;
     document.getElementById("selectAlterMenu").innerHTML = temp;
     console.log(alternateLanguish);
+}
+
+function selectAddressList() {
+    activeAddressList = [];
+    let temp = ``;
+    for (let singleContact of contacts.values()) {
+        if (document.getElementById(`car${singleContact.externId}`) !== null
+            && document.getElementById(`car${singleContact.externId}`).checked === true) {
+            activeAddressList.push(singleContact.externId);
+            if (temp === ``) temp += singleContact.name; else temp += `, ` + singleContact.name;
+        }
+    }
+    document.getElementById("sendingTo").value = temp;
 }
 
 function saveIfExist(prev) {
@@ -423,9 +435,12 @@ async function getContacts() {
         if (i !== 0 && document.getElementById("contactTabForm") !== undefined
             && document.getElementById("contactTabForm") !== null) drawContactCards(i, contactList);
         else if (i === 0 && document.getElementById("contactTabForm") !== null) document.getElementById("contactTabForm").innerHTML = globalTexts.get(3109);
+        if (document.getElementById("contactCarouselPlace") !== undefined && document.getElementById("contactCarouselPlace") !== null) drawContactCarousel();
         return tempAdd;
     }).then(updateCon => {
+        console.log(updateCon);
         for (let updateConElement of updateCon) {
+            console.log(updateConElement.relation >= updateConElement.secretLevelPhoto);
             if (updateConElement.contactPhoto && updateConElement.preferContact)
                 loadPicture(endPoints.get("contactPhoto") + "/get/" + updateConElement.externId)
                     .then(r => {
@@ -443,9 +458,16 @@ async function getContacts() {
 }
 
 function updateContactPhoto(personId, updateImj) {
-    if (updateImj !== null && document.getElementById("contactTabForm") !== undefined
-        && document.getElementById("contactTabForm") !== null) {
-        document.getElementById(`contact_image${personId}`).src = URL.createObjectURL(updateImj);
+    if (updateImj !== null) {
+        let image = URL.createObjectURL(updateImj);
+        if (document.getElementById("contactTabForm") !== undefined
+            && document.getElementById("contactTabForm") !== null) {
+            document.getElementById(`contact_image${personId}`).src = image;
+        }
+        if (document.getElementById("contactCarouselPlace") !== undefined
+            && document.getElementById("contactCarouselPlace") !== null) {
+            document.getElementById(`carImg${personId}`).src = image;
+        }
         URL.revokeObjectURL(updateImj);
     }
 }
@@ -462,7 +484,7 @@ function drawContactCards(i, contactList) {
         } else passiveContacts.push(x);
 
     });
-    if ((i - activeUser) > 1) passiveContacts.sort((x, y) => x.lastOnline.getTime() - y.lastOnline.getTime());
+    if ((i - activeUser) > 1) passiveContacts.sort((x, y) => (new Date(y.lastOnline)) - new Date(x.lastOnline));
     let defaultPerson = URL.createObjectURL(defaultPhotos.person);
     if (activeUser > 0) {
         let circle = URL.createObjectURL(defaultPhotos.greenCircle);
@@ -485,23 +507,26 @@ function drawContact(contactList, defaultPhoto, circle, active) {
         console.log(contactListElement.img)
         if (contactListElement.img === "") tempImg = defaultPhoto; else tempImg = URL.createObjectURL(contactListElement.img);
         temp += `<button style="border-color: rgb(0,0,0,0); background-color: rgb(0,0,0,0)" onclick="editContact(${contactListElement.externId})">
-                    <div class="card" style="vertical-align:middle; height:80px; min-width:100px; max-width: 250px; margin: 0; padding: 0">
+                    <div class="card" style="vertical-align:middle; height:110px; min-width:100px; width: 250px; margin: 0; padding: 0">
                     <div class="row g-0 no-gutters" style="vertical-align:middle; align-items:center; height:100px;">
                         <div class="col-1">
-                            <img src="${circle}" class="img-fluid rounded-start" width="25px" alt="tytCircle">                                               
+                            <img src="${circle}" class="img-fluid rounded-start" style="width: 25px; margin-right: 3px;margin-left: 3px"  alt="tytCircle">                                               
                         </div>
-                        <div class="col-4" style="padding: 7px 0 5px 5px">
-                            <img src="${tempImg}" id="contact_image${contactListElement.externId}"  class="img-fluid rounded-start" width="80px" alt="tytPhoto">                    
-                            <div>${contactListElement.specify}</div> 
+                        <div class="col-4" style="padding: 3px 0 3px 5px">
+                            <img src="${tempImg}" id="contact_image${contactListElement.externId}"  style="max-height:60px; min-width:40px" class="img-fluid rounded-start" alt="tytPhoto">                    
+                            <div style="min-width:80px;font-size: 13px;font-style: italic; color:chocolate">${contactListElement.specify}</div> 
                         </div>
                         <div class="col" style="vertical-align: top">
                             <div class="card-body" style="text-align: center;padding: 5px">
-                                <div class="card-title" style="margin: 0;font-size: 14px; color: chocolate">${contactListElement.name}</div>
-                                <div class="card-text" style="font-size: 10px">${contactListElement.info}</div>
-                                <hr style="color:#a12121; width: 70%; margin:0 0 0 15%">`
+                                <div class="card-title" style="margin: 0;font-size: 16px; color: darkred">${contactListElement.name}</div>
+                                <div class="card-text" style="font-size: 12px">${contactListElement.info}</div>
+                                <hr style="color:#a12121; width: 70%; margin:3px 0 3px 15%">`
         if (active) temp += `<div>${globalTexts.get(3110)}</div>`;
-        else temp += `<div>${globalTexts.get(3110)}:</div>
-                      <div>${contactListElement.lastOnline}</div>`;
+        else {
+            let timeDate = new Date(contactListElement.lastOnline);
+            temp += `<div>${globalTexts.get(3111)}:</div>
+                      <div style="font-size:12px; color:darkred;font-style: italic">${getTime(timeDate)}&nbsp;&nbsp;${getDate(timeDate)}</div>`;
+        }
         temp += ` </div></div></div></div></button>`;
         if (contactListElement.img !== "") URL.revokeObjectURL(contactListElement.img);
     }
@@ -637,26 +662,56 @@ function submitEditContact(externId) {
     });
 }
 
-function submitMessage(uuidUser) {
+function getContactsByString(str) {
+    let addresses = str.split(",");
+    let clearNames=[];
+    for (let address of addresses) {
+        clearNames.push(address.trim());
+    }
+    let checkList = [];
+    for (let con of contacts.values())
+        if (clearNames.includes(con.name)) {
+            checkList.push(con.externId);
+            clearNames = clearNames.filter(x => x !== con.name);
+        }
+    return checkList;
+}
+
+function submitMessage(uuidUser, attention) {
     const form = document.getElementById('messageForm');
     saveIfExist(activeAlt);
     let alt = [];
     let sendTo = [];
-    if (uuidUser !== undefined && uuidUser !== null&&uuidUser !== "undefined") sendTo.push(uuidUser);
-    else if (form.elements.sendingTo.value !== null) sendTo.push(form.elements.sendingTo.value);
+    if (uuidUser !== undefined && uuidUser !== null && uuidUser !== "undefined") sendTo.push(uuidUser);
+    else if (form.elements.sendingTo.value !== null) {
+        let checkedList = getContactsByString(form.elements.sendingTo.value);
+        if (checkedList.length === activeAddressList.length && activeAddressList.length > 0) sendTo = activeAddressList;
+        else if (activeAddressList.length > 0) sendTo = checkedList;
+        else if (mainUser.role !== "ADMIN" && mainUser.role !== "MANAGER") {
+            document.getElementById(`attentionInput`).click();
+            return;
+        }
+    }
     alternateLanguish.forEach(x => alt.push(x));
     console.log(alt);
     let formData = {
         subject: form.elements.subjectCreat.value,
         textInfo: form.elements.sendingText.value,
         letterLocals: (alt.length !== 0) ? alt : null,
+        externId: null,
+        attention: null,
         addressList: sendTo,
         category: form.elements.chooseCategory.value,
         existPrimePhoto: (document.getElementById("news").files[0] !== undefined && document.getElementById("news").files[0] !== null)
     }
-
+    let url = endPoints.get('newsPrivate') + "/send"
+    if (attention === "LINK" || attention === "CONTACT" || attention === "VOTING") {
+        formData.externId = uuidUser;
+        formData.attention = attention;
+        url = endPoints.get('newsPrivate') + "/answer";
+    }
     const jsonData = JSON.stringify(formData);
-    fetch(endPoints.get('newsPrivate') + "/send", {
+    fetch(url, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
@@ -665,22 +720,23 @@ function submitMessage(uuidUser) {
     }).then(r => r.text())
         .then((imgUrl) => {
             if (getExistToProfileMember("news")
-                && imgUrl !== null&&imgUrl !== '') {
+                && imgUrl !== null && imgUrl !== '') {
                 let category = document.getElementById("chooseCategory").value;
                 dropBlobToServer(document.getElementById("canvas_news"), "news", category, imgUrl)
             }
             // else document.getElementById("resultSaveNewsPhoto").innerHTML = 'News photo not selected!';
         })
-        .then(() => {console.log("dialog Success");
+        .then(() => {
+            console.log("dialog Success");
             getDialogFrame(`menuFunc3100()`, langMatrix.get("success"), globalTexts.get(3114))
         })
         .catch(() => document.getElementById("resultListCreateMessage").innerHTML = "Letter is corrupt");
 }
 
 function addContactBySearch(a) {
-    fetch(endPoints.get('newsPrivate') + "/contact/addRequest/" + a, {
+    fetch(endPoints.get('newsPrivate') + "/contact/request/" + a + "/" + currentLang.toUpperCase(), {
         method: 'GET',
-    }).then(async status => {
-        document.getElementById("footer-main").innerHTML = await status.text();
+    }).then(status => status.text()).then(r => {
+        getDialogFrame(`menuFunc2200()`, globalTexts.get(2169), r)
     });
 }

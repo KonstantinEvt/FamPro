@@ -33,7 +33,7 @@ let clickOther = false;
 let primePhotoExist = false;
 let birthPhotoExist = false;
 let burialPhotoExist = false;
-let alive=true;
+let alive = true;
 let formOfRemove = new Map([]);
 loadOnlineUser();
 let delay = 5000;
@@ -48,12 +48,12 @@ function loadOnlineUser() {
     }).then(user => user.json()).then(user => {
         if (user.logName === null || user.logName === undefined) throw new Error("user without reg");
         mainUser.username = user.username;
-        mainUser.nickName = user.nickName;
+        mainUser.nickName = (user.nickName === undefined || user.nickName === null) ? langMatrix.get("anonymous") : user.nickName;
         mainUser.birthday = user.birthday;
         mainUser.email = user.email;
         mainUser.logName = user.logName;
         counts = user.newsCounts;
-        if (user.fullName === null || user.fullName === undefined) mainUser.fullName = user.logName; else mainUser.fullName = user.fullName;
+        if (user.fullName === undefined || user.fullName === null) mainUser.fullName = user.logName; else mainUser.fullName = user.fullName;
         mainUser.role = user.priorityRole;
         mainUser.ownId = user.externUuid;
         mainUser.ownLinkId = user.linkExternId;
@@ -67,7 +67,7 @@ function loadOnlineUser() {
         if ((mainUser.role === "SIMPLE_USER" || mainUser.role === "BASE_USER") && document.getElementById("linkingButton").hidden === true) document.getElementById("linkingButton").hidden = false;
         if (mainUser.role !== "SIMPLE_USER" && mainUser.role !== "BASE_USER") {
             if (document.getElementById("linkingButton").hidden === false) document.getElementById("linkingButton").hidden = true;
-            if (mainUser.ownLinkId == null) {
+            if (mainUser.ownLinkId === null && mainUser.role !== "ADMIN") {
                 fetch(endPoints.get(`getLinkGuard`), {
                     method: "GET",
                     headers: {
@@ -96,7 +96,7 @@ function getTime(datetime) {
 }
 
 function getDate(datetime) {
-    if (datetime===undefined||datetime===null) return globalTexts.get(2302);
+    if (datetime === undefined || datetime === null) return globalTexts.get(2302);
     let year = datetime.getFullYear();
     let month = new Intl.NumberFormat("en", {minimumIntegerDigits: 2}).format(datetime.getMonth() + 1);
     let day = new Intl.NumberFormat("en", {minimumIntegerDigits: 2}).format(datetime.getDate());

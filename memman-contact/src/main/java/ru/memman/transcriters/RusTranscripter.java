@@ -126,7 +126,7 @@ public class RusTranscripter implements AbstractTranscripter {
 
     @Override
     public String getDefaultInfo() {
-        return "Здесь должно быть описание контакта";
+        return "Здесь должна быть аннотация контакта";
     }
 
 }

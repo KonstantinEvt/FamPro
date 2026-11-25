@@ -78,7 +78,7 @@ public class FamilyMemberInfoService {
         FamilyMemberDto tempStatusEdit = tempExtendedDto.get(token);
         MainContact mainContact = tempMainContact.get(token);
 
-       if (familyMemberDto.getMemberInfo().getBurial() != null && !familyMemberDto.getMemberInfo().isPhotoBurialExist() && fmiFromBase.isPhotoBurialExist()) {
+        if (familyMemberDto.getMemberInfo().getBurial() != null && !familyMemberDto.getMemberInfo().isPhotoBurialExist() && fmiFromBase.isPhotoBurialExist()) {
             familyMemberDto.getMemberInfo().getBurial().setPhotoExist(true);
         }
         if (familyMemberDto.getMemberInfo().getBirth() != null && !familyMemberDto.getMemberInfo().isPhotoBirthExist() && fmiFromBase.isPhotoBirthExist()) {
@@ -151,7 +151,7 @@ public class FamilyMemberInfoService {
         }
         if (fmi.getSecretLevelBiometric() != SecretLevel.CLOSE &&
                 fmi.getSecretLevelBiometric() != SecretLevel.UNDEFINED &&
-                familyMemberDto.getMemberInfo().getBiometric() != null) {
+                familyMemberDto.getMemberInfo().getBiometric() != null && !familyMemberDto.getMemberInfo().getBiometric().isEmpty()) {
             if (tempStatusEdit != null &&
                     tempStatusEdit.getMemberInfo() != null &&
                     tempStatusEdit.getMemberInfo().getBiometric() != null) {
@@ -161,7 +161,7 @@ public class FamilyMemberInfoService {
                     biometricDto.setId(null);
                     biometricDtos.add(biometricDto);
                 }
-                biometricDtos.forEach(x->familyMemberDto.getMemberInfo().getBiometric().remove(x));
+                biometricDtos.forEach(x -> familyMemberDto.getMemberInfo().getBiometric().remove(x));
                 if (!familyMemberDto.getMemberInfo().getBiometric().isEmpty()) tempAcceptChange = true;
             }
             if (Objects.equals(token, "add") ||
@@ -172,7 +172,8 @@ public class FamilyMemberInfoService {
             }
             tempAcceptChange = false;
         }
-        if ((fmi.getSecretLevelDescription() != SecretLevel.CLOSE && fmi.getSecretLevelDescription() != SecretLevel.UNDEFINED) && familyMemberDto.getMemberInfo().getDescription() != null) {
+        if ((fmi.getSecretLevelDescription() != SecretLevel.CLOSE && fmi.getSecretLevelDescription() != SecretLevel.UNDEFINED)
+                && familyMemberDto.getMemberInfo().getDescription() != null) {
             if (tempStatusEdit != null &&
                     tempStatusEdit.getMemberInfo() != null &&
                     tempStatusEdit.getMemberInfo().getDescription() != null) {
@@ -219,9 +220,9 @@ public class FamilyMemberInfoService {
                 birthService.checkMergeAndSetUp(fmi, fmiFromBase);
             }
         }
-        if (fmi.getSecretLevelBurial() != SecretLevel.CLOSE &&familyMemberDto.getMemberInfo().isPhotoBurialExist())
+        if (fmi.getSecretLevelBurial() != SecretLevel.CLOSE && familyMemberDto.getMemberInfo().isPhotoBurialExist())
             fmiFromBase.setPhotoBurialExist(true);
-        if (fmi.getSecretLevelBirth() != SecretLevel.CLOSE &&familyMemberDto.getMemberInfo().isPhotoBirthExist())
+        if (fmi.getSecretLevelBirth() != SecretLevel.CLOSE && familyMemberDto.getMemberInfo().isPhotoBirthExist())
             fmiFromBase.setPhotoBirthExist(true);
         if (changingMain) {
             fmiFromBase.setUuid(fmi.getUuid());
@@ -233,9 +234,11 @@ public class FamilyMemberInfoService {
 
     @Transactional
     public void changeUuidAllExistInfoElements(FamilyMemberInfo newInfo, FamilyMemberInfoDto oldInfo) {
+        log.info("changing uuid in old info");
         if (oldInfo.getBurial() != null) newInfo.getBurialPlace().get(0).setUuid(newInfo.getUuid());
         if (oldInfo.getBirth() != null) newInfo.getBirthPlace().get(0).setUuid(newInfo.getUuid());
-        if (oldInfo.getBiometric() != null) newInfo.getBiometricData().get(0).setUuid(newInfo.getUuid());
+        if (oldInfo.getBiometric() != null && !oldInfo.getBiometric().isEmpty())
+            newInfo.getBiometricData().get(0).setUuid(newInfo.getUuid());
         if (oldInfo.getDescription() != null) newInfo.getDescriptionData().get(0).setUuid(newInfo.getUuid());
         if (oldInfo.getEmails() != null && !oldInfo.getEmails().isEmpty()) for (Email email :
                 newInfo.getEmailsSet()) {

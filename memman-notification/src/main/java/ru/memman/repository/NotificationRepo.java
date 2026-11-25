@@ -3,6 +3,7 @@ package ru.memman.repository;
 import ru.memman.entity.AloneNew;
 import ru.memman.entity.Recipient;
 import ru.memman.entity.Voting;
+import ru.memman.enums.Attention;
 import ru.memman.enums.NewsCategory;
 import jakarta.persistence.EntityManager;
 import lombok.AllArgsConstructor;
@@ -88,6 +89,7 @@ public class NotificationRepo {
         }
         return aloneNewList;
     }
+
     @Transactional(readOnly = true)
     public List<AloneNew> getFullLettersWithSenders(List<AloneNew> aloneNewListEntering) {
         List<AloneNew> aloneNewList;
@@ -101,6 +103,7 @@ public class NotificationRepo {
         }
         return aloneNewList;
     }
+
     @Transactional(readOnly = true)
     public Optional<Voting> findVotingWithLetter(String externId) {
         Optional<Voting> voting;

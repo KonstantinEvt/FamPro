@@ -2,6 +2,7 @@ package ru.memman.entity;
 
 
 import ru.memman.enums.CheckStatus;
+import ru.memman.enums.Relation;
 import ru.memman.enums.SecretLevel;
 import jakarta.persistence.*;
 import lombok.*;
@@ -136,6 +137,9 @@ public class ShortFamilyMember extends Fio {
     @Enumerated(EnumType.STRING)
     @Column(name = "security_remove")
     private SecretLevel secretLevelRemove;
+
+    @Transient
+    private Relation relation=Relation.UNKNOWN;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "security_main")

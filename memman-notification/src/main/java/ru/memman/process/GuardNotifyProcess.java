@@ -20,7 +20,8 @@ public class GuardNotifyProcess implements Consumer<Message<DirectiveGuards>> {
         DirectiveGuards directiveGuards = directiveMessage.getPayload();
         log.info("Receiving inform/voting directive: {}", directiveGuards);
         switch (directiveGuards.getOperation()) {
-            case ADD -> receiveAndFormService.receiveAttentionLetter(directiveGuards);
+            case ADD -> receiveAndFormService.receiveSingleAttentionLetter(directiveGuards);
+            case RENAME -> receiveAndFormService.receiveMultiAttentionLetter(directiveGuards);
             case EDIT -> {log.info("Получено письма на голосование{}",directiveGuards);receiveAndFormService.receiveVotingLetter(directiveGuards);}
             default -> log.warn("Unknown directive");
         }

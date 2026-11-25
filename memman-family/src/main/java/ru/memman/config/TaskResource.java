@@ -32,10 +32,10 @@ public class TaskResource {
     LinkedList<DirectiveGuards> checkLevelDirective() {
         return new LinkedList<>();
     }
-    @Bean("contactDirective")
-    LinkedList<DirectiveGuards> contactDirective() {
-        return new LinkedList<>();
-    }
+//    @Bean("contactDirective")
+//    LinkedList<DirectiveGuards> contactDirective() {
+//        return new LinkedList<>();
+//    }
 
     @Bean("cloakDirective")
     LinkedList<Directive> cloakDirective() {

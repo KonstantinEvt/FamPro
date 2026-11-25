@@ -18,6 +18,7 @@ create table if not exists short_family_members
                        'PRIMARY_FAMILY'::character varying,
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
@@ -34,6 +35,7 @@ create table if not exists short_family_members
                        'GENETIC_TREE'::character varying,
                        'ANCESTOR'::character varying,
                        'STRAIGHT_BLOOD'::character varying,
+                       'ONE_BLOOD'::character varying,
                        'CLOSE'::character varying,
                        'UNDEFINED'::character varying
                        ])::text[])),

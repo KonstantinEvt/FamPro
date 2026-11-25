@@ -15,21 +15,27 @@ import java.text.ParseException;
 public class TransctiptGuardDirective {
     private final TranscritFamilyMember transcritFamilyMember;
     private final TranscriptHolder transcriptHolder;
+
     public TransctiptGuardDirective(TranscritFamilyMember transcritFamilyMember, TranscriptHolder transcriptHolder) {
         this.transcritFamilyMember = transcritFamilyMember;
         this.transcriptHolder = transcriptHolder;
     }
 
-    public void transcriptGuardDirective(DirectiveGuards directiveGuards)  {
+    public void transcriptGuardDirective(DirectiveGuards directiveGuards) {
         AbstractTranscripter transcripter = transcriptHolder.getTranscript(directiveGuards.getLocalisation());
-        directiveGuards.setInfo1(parseFullName(transcripter, directiveGuards.getInfo1()));
-        if (directiveGuards.getSubject() == Subject.VOTING) {
+        if (directiveGuards.getInfo1() != null && !directiveGuards.getInfo1().isBlank()) directiveGuards.setInfo1(parseFullName(transcripter, directiveGuards.getInfo1()));
+        if (directiveGuards.getSubject() == Subject.VOTING
+                || directiveGuards.getSubject() == Subject.VOTING_POSITIVE
+                || directiveGuards.getSubject() == Subject.VOTING_NEGATIVE) {
             if (directiveGuards.getSwitchPosition() == SwitchPosition.MAIN) {
                 String[] parentsInfo = directiveGuards.getInfo2().split("!");
-                directiveGuards.setInfo2(parseFullName(transcripter, parentsInfo[0]));
-                directiveGuards.setInfo3(parseFullName(transcripter, parentsInfo[1]));
-            } else
+                if (parentsInfo[0] != null && !parentsInfo[0].isBlank())
+                    directiveGuards.setInfo2(parseFullName(transcripter, parentsInfo[0]));
+                if (parentsInfo[1] != null && !parentsInfo[1].isBlank())
+                    directiveGuards.setInfo3(parseFullName(transcripter, parentsInfo[1]));
+            } else if (directiveGuards.getInfo2() != null && !directiveGuards.getInfo2().isBlank())
                 directiveGuards.setInfo2(parseFullName(transcripter, directiveGuards.getInfo2()));
+
         }
     }
 
@@ -71,7 +77,7 @@ public class TransctiptGuardDirective {
 //        return directiveGuards;
 //    }
 
-//    public DirectiveGuards transcriptAttention2(DirectiveGuards directiveGuards) throws ParseException {
+    //    public DirectiveGuards transcriptAttention2(DirectiveGuards directiveGuards) throws ParseException {
 //        AbstractTranscripter transcripter = transcriptHolder.getTranscript(directiveGuards.getLocalisation());
 //        if (directiveGuards.getPerson() != null) {
 //
@@ -98,10 +104,13 @@ public class TransctiptGuardDirective {
             } else if (str.charAt(1) == 'I') {
                 String str1 = str.substring(17);
                 String[] strings = str1.split(" ");
-                if (!strings[0].equals(CheckStatus.NUL.name())) strings[0]=trans.transcritWordToLocalisation(strings[0]);
-                if (!strings[1].equals(CheckStatus.NUL.name())) strings[1]=trans.transcritWordToLocalisation(strings[1]);
-                if (!strings[2].equals(CheckStatus.NUL.name())) strings[2]=trans.transcritWordToLocalisation(strings[2]);
-                result = String.join(" ", strings[0],strings[1],strings[2],strings[6]);
+                if (!strings[0].equals(CheckStatus.NUL.name()))
+                    strings[0] = trans.transcritWordToLocalisation(strings[0]);
+                if (!strings[1].equals(CheckStatus.NUL.name()))
+                    strings[1] = trans.transcritWordToLocalisation(strings[1]);
+                if (!strings[2].equals(CheckStatus.NUL.name()))
+                    strings[2] = trans.transcritWordToLocalisation(strings[2]);
+                result = String.join(" ", strings[0], strings[1], strings[2], strings[6]);
             } else result = CheckStatus.UNCORRECTED.name();
         } else {
             String[] strings = str.split(" ");

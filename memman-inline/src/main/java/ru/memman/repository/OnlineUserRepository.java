@@ -69,6 +69,7 @@ public class OnlineUserRepository {
     public void update(BaseUser baseUser) {
         try {
             entityManager.merge(baseUser);
+            log.info("update");
         } catch (RuntimeException e) {
             log.warn("baseUser: {} not update", baseUser.getNickName());
         }

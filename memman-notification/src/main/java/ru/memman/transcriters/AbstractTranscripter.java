@@ -19,15 +19,15 @@ public interface AbstractTranscripter {
     String getUnknown();
     String getUser();
 
-    String getPerson();
+    String getNotFound();
 
     String getRequest();
 
-    String getInfoNotFully();
+    String getRequestExist();
 
-    String getIncorrectInfo();
+    String getIncorrectRequest();
 
-    String getBirthdayString();
+    String getRequestIsDone();
 
     String getOut();
 

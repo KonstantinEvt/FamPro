@@ -25,7 +25,9 @@ public class ActualUserHolder {
     public void addActualUser(BaseUser baseUser) {
         userMap.put(baseUser.getExternUuid(), baseUser);
     }
-
+public boolean containInHolder(String userUuid){
+        return userMap.containsKey(userUuid);
+}
     public BaseUser getActualUser(String userUuid) {
         return userMap.get(userUuid);
     }

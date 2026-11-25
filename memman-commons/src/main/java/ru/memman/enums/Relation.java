@@ -2,6 +2,7 @@ package ru.memman.enums;
 
 public enum Relation {
     PERSON("Person", "Персона"),
+    PARENT("Parent", "Родитель"),
     MOTHER("Mother", "Мать"),
     FATHER("Father", "Отец"),
     GRANDMOTHER("Grandmother", "Бабушка"),
@@ -12,6 +13,7 @@ public enum Relation {
     HALF_BROTHER_BY_MOTHER("Half brother by mother", "Единоутробный брат"),
     HALF_SISTER_BY_FATHER("Half sister by father", "Единокровная сестра"),
     HALF_SISTER_BY_MOTHER("Half sister by mother", "Единоутробная сестра"),
+    CHILD("Child", "Ребенок"),
     DAUGHTER("Daughter", "Дочь"),
     SON("Son", "Сын"),
     UNCLE("Uncle", "Дядя"),
@@ -31,6 +33,7 @@ public enum Relation {
     RELATIVE("Relative", "Родственник"),
     GRANDSON("Grandson","Внук"),
     GRANDDAUGHTER("Granddaughter","Внучка"),
+    UNKNOWN("Unknown","Неизвестно"),
     OTHER("Free relation", "Другая связь");
 
 

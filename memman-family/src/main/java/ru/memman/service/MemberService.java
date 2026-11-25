@@ -168,7 +168,7 @@ public class MemberService implements SimpleFamilyService {
         if (findUuidInInfo(member.getAncestorsGuard(), directiveGuard)) return SecretLevel.ANCESTOR;
         if (findUuidInInfo(member.getDescendantsGuard(), directiveGuard))
             return SecretLevel.STRAIGHT_BLOOD;
-        if (findUuidInInfo(member.getPrimaryGuard(), directiveGuard)) return SecretLevel.PRIMARY_FAMILY;
+        if (findUuidInInfo(member.getPrimaryGuard(), directiveGuard)) return SecretLevel.ONE_BLOOD;
         if (geneticTreeCheck && treeGuards.contains(directiveGuard)) return SecretLevel.GENETIC_TREE;
         return SecretLevel.OPEN;
     }
@@ -181,7 +181,7 @@ public class MemberService implements SimpleFamilyService {
         if (member.getAncestorsGuard() != null && !member.getAncestorsGuard().isBlank()) return SecretLevel.ANCESTOR;
         if (member.getDescendantsGuard() != null && !member.getDescendantsGuard().isBlank())
             return SecretLevel.STRAIGHT_BLOOD;
-        if (member.getPrimaryGuard() != null && !member.getPrimaryGuard().isBlank()) return SecretLevel.PRIMARY_FAMILY;
+        if (member.getPrimaryGuard() != null && !member.getPrimaryGuard().isBlank()) return SecretLevel.ONE_BLOOD;
         if (geneticTreeCheck && treeGuards != null && !treeGuards.isEmpty()) return SecretLevel.GENETIC_TREE;
         return SecretLevel.OPEN;
     }

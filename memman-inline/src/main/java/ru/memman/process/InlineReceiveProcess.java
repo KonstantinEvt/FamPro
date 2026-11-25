@@ -28,6 +28,7 @@ public class InlineReceiveProcess implements Consumer<Message<OnlineUserDto>> {
         if (externUuid == null) {
             if (onlineUserDto.getPersonsInBase() == 0L) {
                 log.info("Reload inline");
+                log.info("Because User:{}", onlineUserDto);
                 onlineUserService.reloadInline();
             } else onlineUserHolder.setInBasePersonsCount(onlineUserDto.getPersonsInBase());
         } else {

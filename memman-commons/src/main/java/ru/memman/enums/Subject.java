@@ -23,6 +23,11 @@ public enum Subject {
     LINK_POSITIVE("Positive linking","Успешное связывание"),
     LINK_NEGATIVE("Negative linking","Неудачное связывание"),
     UNKNOWN("Unknown operation","Операция неизвестна"),
+    VOTING_POSITIVE("Relation is setup","Родственная связь установлена"),
+    VOTING_NEGATIVE("Relation rejected","Родственная связь отклонена"),
+    CONTACT("Contact request","Запрос контакта"),
+    CONTACT_NEGATIVE("Contact reject","Контакт отклонен"),
+    CONTACT_POSITIVE("Contact accept","Контакт установлен"),
     NOT_FULLY("Information not fully","Информация не полна");
 
 

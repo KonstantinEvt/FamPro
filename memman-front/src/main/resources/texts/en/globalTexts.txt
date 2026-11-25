@@ -17,6 +17,7 @@
 {"choice": 1401, "text": "Private news"}
 {"choice": 1402, "text": "Private news are absent"}
 {"choice": 1403, "text": "Voting in process"}
+{"choice": 1404, "text": "Letter for requester"}
 {"choice": 2101, "text": "Adding person"}
 {"choice": 2102, "text": "Main information"}
 {"choice": 2103, "text": "Birthday"}
@@ -37,7 +38,7 @@
 {"choice": 2118, "text": "Active family"}
 {"choice": 2119, "text": "Logic family"}
 {"choice": 2120, "text": "Straight relatives"}
-{"choice": 2121, "text": "Prime family"}
+{"choice": 2121, "text": "Logic family by birth"}
 {"choice": 2122, "text": "Family tree"}
 {"choice": 2123, "text": "Confidentiality levels are based on whether the person in question has relevant relatives (or more close) who are portal users! If they do not, the confidentiality level is reduced."}
 {"choice": 2124, "text": "Observation age"}
@@ -84,6 +85,8 @@
 {"choice": 2165, "text": "is not saved"}
 {"choice": 2166, "text": "is saved"}
 {"choice": 2167, "text": "Date of death not entered"}
+{"choice": 2168, "text": "Brother/sisters"}
+{"choice": 2169, "text": "Request for contact"}
 {"choice": 2200, "text": "Photo visibility"}
 {"choice": 2201, "text": "Possibility of common editing"}
 {"choice": 2202, "text": "Possibility of main editing"}
@@ -128,6 +131,8 @@
 {"choice": 3109, "text": "There are no contacts yet. Perhaps you havent been connected with the person yet."}
 {"choice": 3110, "text": "User online"}
 {"choice": 3111, "text": "Last online"}
-{"choice": 3112, "text": "Enter the contact names separated by commas or select them from the carousel"}
-{"choice": 3113, "text": "Select contacts from the carousel"}
+{"choice": 3112, "text": "Enter the contact names separated by commas or select them from the Panel"}
+{"choice": 3113, "text": "Select contacts from the panel"}
 {"choice": 3114, "text": "The message is successful sending"}
+{"choice": 3115, "text": "Uncorrected address string"}
+{"choice": 3116, "text": "Empty or uncorrected entered addresses of message. Check please and try again"}

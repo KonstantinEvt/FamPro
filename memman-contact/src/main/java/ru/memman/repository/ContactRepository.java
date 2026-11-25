@@ -8,10 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.memman.entity.Contact;
 import ru.memman.entity.RealMen;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Repository
 @AllArgsConstructor
@@ -20,11 +17,25 @@ public class ContactRepository {
     private EntityManager entityManager;
 
     @Transactional
-    public List<Contact> getContactsWithLocalisations(Set<Contact> contactSet) {
+    public List<Contact> getContactsWithLocalisations(Collection<Contact> contactSet) {
         List<Contact> contacts;
         try {
             contacts = entityManager.createQuery("from Contact c left join fetch c.locals where c in :contacts", Contact.class)
                     .setParameter("contacts", contactSet)
+                    .getResultList();
+        } catch (RuntimeException e) {
+            log.warn("something is wrong", e);
+            return new ArrayList<>();
+        }
+        return contacts;
+
+    }
+    @Transactional
+    public List<Contact> getContacts(Collection<UUID> uuids) {
+        List<Contact> contacts;
+        try {
+            contacts = entityManager.createQuery("from Contact c where c.uuid in :uuids", Contact.class)
+                    .setParameter("uuids", uuids)
                     .getResultList();
         } catch (RuntimeException e) {
             log.warn("something is wrong", e);
@@ -42,7 +53,15 @@ public class ContactRepository {
         }
     }
     @Transactional
-    public void updateAll(List<Contact> contacts) {
+    public void detachAll(Collection<Contact> contacts) {
+        try {
+            contacts.forEach(x->entityManager.detach(x));
+        } catch (RuntimeException e) {
+            log.warn("users not detached");
+        }
+    }
+    @Transactional
+    public void updateAll(Collection<Contact> contacts) {
         try {
             int count = 0;
             for (Contact contact :
@@ -74,6 +93,8 @@ public class ContactRepository {
                 }
                 entityManager.persist(contact);
             }
+            entityManager.flush();
+            log.info("pack of contacts persisted");
         } catch (RuntimeException e) {
             log.warn("pack of contacts not persisted");
         }

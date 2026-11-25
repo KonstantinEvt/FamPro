@@ -3,6 +3,7 @@ package ru.memman.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.util.Objects;
 import java.util.UUID;
 
 @Entity
@@ -12,7 +13,6 @@ import java.util.UUID;
 @Setter
 @Getter
 @Builder
-@EqualsAndHashCode
 public class Voting {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -34,6 +34,18 @@ public class Voting {
     @Column(name="accepts")
     private int accepts;
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Voting voting = (Voting) o;
+        return guardSize == voting.guardSize && rejects == voting.rejects && accepts == voting.accepts && Objects.equals(uuid, voting.uuid) && Objects.equals(letter, voting.letter) && Objects.equals(letterExternId, voting.letterExternId);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(uuid);
+    }
 //    @ManyToMany(cascade = CascadeType.MERGE)
 //    @JoinTable(name = "voting_recipient",
 //            joinColumns = @JoinColumn(name = "voting_id", referencedColumnName = "uuid"),

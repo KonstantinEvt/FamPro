@@ -45,4 +45,7 @@ public class DeferredDirective {
 
     @Column(name = "directiveKeeper")
     private UUID directiveKeeper;
+
+    @Column(name = "logNameUser")
+    private String logNameUser;
 }

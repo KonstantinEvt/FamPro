@@ -121,8 +121,8 @@ function linkUser() {
             <div class="container-fluid rclassName-100 no-gutters">
                 <span style="text-align: center; font-size: 18px; color: darkred; font-family: 'Times New Roman',serif">${linkStatus}</span>
             </div>`
-
         loadOnlineUser();
+        getDialogFrame(`menuFunc2100()`, (status.status===200)?langMatrix.get("success"):langMatrix.get("failure"), linkStatus);
         });
 
 }

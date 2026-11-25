@@ -85,7 +85,7 @@ public class EnglishTranscripter implements AbstractTranscripter {
 
     @Override
     public String getDefaultInfo() {
-        return "Contact description is must here";
+        return "Contact annotation must be here";
     }
 }
 

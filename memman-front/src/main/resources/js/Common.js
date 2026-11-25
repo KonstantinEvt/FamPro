@@ -11,6 +11,7 @@ const langEn = new Map([
     ['LINKED_USER', 'Linked'],
     ['SIMPLE_USER', 'Simple'],
     ['BASE_USER', 'Base'],
+    ['anonymous', 'Anonymous'],
     ['VIP', 'VIP']
 ]);
 const langRu = new Map([
@@ -20,6 +21,7 @@ const langRu = new Map([
     ['LINKED_USER', 'Связанный'],
     ['SIMPLE_USER', 'Простой'],
     ['BASE_USER', 'Базовый'],
+    ['anonymous', 'Аноним'],
     ['VIP', 'VIP']
 ]);
 const numOfPart = new Map([
