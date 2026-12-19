@@ -6,6 +6,7 @@ import ru.memman.enums.SecretLevel;
 import ru.memman.enums.UserRole;
 
 import java.io.Serializable;
+import java.sql.Date;
 import java.sql.Timestamp;
 
 @AllArgsConstructor
@@ -32,9 +33,11 @@ public class OnlineUserDto implements Serializable {
     private Timestamp lastOnline;
     private boolean online;
     private Timestamp lastUpdate;
+    private Date birthday;
     private SecretLevel secretLevelPhoto;
     private SecretLevel secretLevelPhone;
     private SecretLevel secretLevelEmail;
+    private SecretLevel secretLevelBirthday;
     private String mainPhone;
     private String mainEmail;
     private boolean sendOver;

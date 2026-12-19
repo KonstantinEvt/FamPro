@@ -48,4 +48,9 @@ public class ContactPhotoController {
         return (barrierGetService.getAccessPrivatePhoto("little", uuid)) ?
                 fileStorageService.getPhoto(nameBucketHolder.getNameOfBucket(BucketCategory.PRIVATE, "little", linkUuid), linkUuid) : null;
     }
+    @GetMapping("/remove/{uuid}")
+    public void removeContactPhoto(@PathVariable("uuid") String personId) {
+        log.info("Выполняется удаление фото контакта персоны: {}", personId);
+        fileStorageService.deletePhoto(nameBucketHolder.getNameOfBucket(BucketCategory.CONTACT,"contact", (String) tokenService.getTokenUser().getClaims().get("sub")), personId);
+         }
 }

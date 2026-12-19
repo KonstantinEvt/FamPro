@@ -3,6 +3,7 @@ package ru.memman.service;
 import ru.memman.dtos.ContactDto;
 import ru.memman.dtos.DirectiveGuards;
 import ru.memman.entity.DeferredDirective;
+import ru.memman.entity.Guard;
 import ru.memman.entity.ShortFamilyMember;
 import ru.memman.enums.*;
 import lombok.extern.log4j.Log4j2;
@@ -139,6 +140,4 @@ public class SendAndFormService {
     public void sendContactRelativeStatus(List<ContactDto> contactDtoList){
         checkRelation.add(contactDtoList);
     }
-
-
 }

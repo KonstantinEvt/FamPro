@@ -43,6 +43,10 @@ public class Guard {
     @Column(name = "role")
     private UserRole userRole;
 
+    @Column(name = "update_time")
+    private Timestamp lastUpdate;
+
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

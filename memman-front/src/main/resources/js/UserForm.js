@@ -16,6 +16,7 @@ let externId;
 let tempSecurity;
 let tempPerson;
 let tempTextPhoto;
+let errorCount = 0;
 const infoAbsent = "Информация отсутствует";
 const infoClosed = "Информация закрыта";
 const infoUncorrected = "Неверная информация"
@@ -36,8 +37,9 @@ let burialPhotoExist = false;
 let alive = true;
 let formOfRemove = new Map([]);
 loadOnlineUser();
-let delay = 5000;
-setInterval(loadOnlineUser, delay);
+let delayOnline = 5000;
+let delayContacts = 60000;
+setInterval(loadOnlineUser, delayOnline);
 
 function loadOnlineUser() {
     fetch(endPoints.get(`getInline`), {
@@ -81,11 +83,14 @@ function loadOnlineUser() {
             document.getElementById("mainMenu2400").hidden = false;
             // document.getElementById("mainMenu2400").innerHTML = `<a class="dropdown-item" style="color: chocolate;" href="#mainPanel" onclick="menuFunc2400()">${globalMenu.get(2400)}</a>`;
         }
+        errorCount = 0;
     }).catch((reason) => {
-        getLogout();
-        console.log("something wrong");
-        console.log(reason);
-        window.location.href = endPoints.get("toMain");
+        if (errorCount < 3) errorCount++; else {
+            getLogout();
+            console.log("something wrong");
+            console.log(reason);
+            window.location.href = endPoints.get("toMain");
+        }
     });
 }
 

@@ -6,6 +6,7 @@ import ru.memman.enums.Relation;
 import ru.memman.enums.SecretLevel;
 
 import java.io.Serializable;
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.UUID;
 
@@ -22,11 +23,13 @@ public class ContactDto implements Serializable {
     private String personUuid;
     private String name;
     private String info;
+    private Date birthday;
+    private String shortInfo;
     private int relation;
     private String specify;
     private int secretLevelPhoto;
     private boolean contactPhoto;
-    private boolean preferContact;
+    private boolean preferContactPhoto;
     private boolean primePhoto;
     private boolean change;
     private Localisation localisation;
@@ -35,7 +38,16 @@ public class ContactDto implements Serializable {
     private Timestamp lastOnline;
     private int secretLevelPhone;
     private int secretLevelEmail;
+    private int secretLevelBirthday;
+    private boolean preferContactEmail;
+    private boolean preferContactPhone;
+    private boolean preferContactBirthday;
+    private boolean preferContactName;
+    private boolean existLocalisation;
+    private String emailContact;
+    private String phoneContact;
+    private Date birthdayContact;
+    private String nameContact;
     private String email;
     private String phone;
-
 }

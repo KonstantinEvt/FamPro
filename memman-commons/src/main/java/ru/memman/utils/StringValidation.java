@@ -13,20 +13,21 @@ public class StringValidation {
     public static final String KY_LATIN_BGN = "ky-ky_Latn/BGN";
 
     public static void main(String[] args) {
-        String str = "Я хочу. перевод: очень-очень хочу . Евтушенко Константин Сергеевич";
-        String str2 = "YA khochu. perevod: ochenʹ-ochenʹ khochu . Yevtushenko Konstantin Sergeevich";
+        String str = "Еўтушэнка Канстанцін Сяргеевіч";
+        String str3 = "Евтушенко Константин Сергеевич";
+        String str2 = "Yevtushenko Konstantin Sergeevich";
         Enumeration<String> availableIDs = Transliterator.getAvailableIDs();
         availableIDs.asIterator().forEachRemaining(id -> {
             Transliterator toLatinTrans = Transliterator.getInstance(id);
-            String result = toLatinTrans.transliterate(str2);
-            System.out.println(id + " : " +str2 + " -> " + result);
+            String result = toLatinTrans.transliterate(str3);
+            System.out.println(id + " : " +str3 + " -> " + result);
         });
 //        String res = checkAllInstance(str2, "ru", true);
-        String res2 = checkAllInstance(str2, "en", true);
-        System.out.println(res2);
-        Transliterator toCyrillicTrans = Transliterator.getInstance(LATIN_RUSSIAN_BGN );
-        String result = toCyrillicTrans.transliterate(str2);
-        System.out.println(result);
+//        String res2 = checkAllInstance(str2, "en", true);
+//        System.out.println(res2);
+//        Transliterator toCyrillicTrans = Transliterator.getInstance(LATIN_RUSSIAN_BGN );
+//        String result = toCyrillicTrans.transliterate(str2);
+//        System.out.println(result);
     }
 
     public static String checkForSwears(String str) {

@@ -77,12 +77,15 @@ public class GuardService implements SimpleFamilyService {
                     guard.get().setUserRole(onlineUserDto.getPriorityRole());
                 if (member.getUuid() != null && !Objects.equals(member.getUuid().toString(), onlineUserDto.getLinkExternId()))
                     onlineUserDto.setLinkExternId(member.getUuid().toString());
-                if (member.getLastUpdate() != null && !Objects.equals(member.getLastUpdate(), onlineUserDto.getLastUpdate()))
-                    onlineUserDto.setLastUpdate(member.getLastUpdate());
+                if (guard.get().getLastUpdate() != null && !Objects.equals(guard.get().getLastUpdate(), onlineUserDto.getLastUpdate()))
+                    onlineUserDto.setLastUpdate(guard.get().getLastUpdate());
                 else if (member.getLastUpdate() == null) onlineUserDto.setLastUpdate(member.getCreateTime());
                 if (member.getSecretLevelPhoto() != null && !Objects.equals(member.getSecretLevelPhoto(), onlineUserDto.getSecretLevelPhoto()))
                     onlineUserDto.setSecretLevelPhoto(member.getSecretLevelPhoto());
                 else if (member.getSecretLevelPhoto() == null) onlineUserDto.setSecretLevelEmail(SecretLevel.CLOSE);
+                if (member.getSecretLevelBirthday()!=null&& !Objects.equals(member.getSecretLevelBirthday(),onlineUserDto.getSecretLevelBirthday()))
+                    onlineUserDto.setSecretLevelBirthday(member.getSecretLevelBirthday());
+                if (member.getBirthday()!=null&& member.getBirthday() !=onlineUserDto.getBirthday()) onlineUserDto.setBirthday(member.getBirthday());
                 if (member.getShortFamilyMemberInfo() != null) {
                     ShortFamilyMemberInfo info = member.getShortFamilyMemberInfo().get(0);
                     if (info.getMainEmail() != null) onlineUserDto.setMainEmail(info.getMainEmail());
@@ -218,7 +221,14 @@ public class GuardService implements SimpleFamilyService {
         Set<ShortFamilyMember> topAncestors = memberService.getAllTopAncestors(member);
         return memberService.getGeneticTreeGuards(topAncestors, true).stream().filter(Objects::nonNull).map(UUID::toString).collect(Collectors.toSet());
     }
-
+@Transactional
+public void updateGuardTimes(Set<String> uuids){
+    Timestamp now=new Timestamp(System.currentTimeMillis());
+    List<Guard> listGuard=guardRepository.findGuardsByUuids(uuids);
+    listGuard.forEach(x->x.setLastUpdate(now));
+    guardRepository.updateGuardAll(listGuard);
+sendAndFormService.sendContactRelativeStatus(listGuard.stream().map(x->ContactDto.builder().ownerId(x.getTokenUser()).build()).toList());
+}
     @Transactional
     public boolean findAnyKinGuard(ShortFamilyMember member) {
         Set<ShortFamilyMember> ancTop = memberService.getAllTopAncestors(member);
@@ -260,14 +270,8 @@ public class GuardService implements SimpleFamilyService {
     public void formKinContacts(ShortFamilyMember member) {
         Set<ShortFamilyMember> topAnc = memberService.getAllTopAncestors(member);
         memberService.getExtendedTopAncestors(topAnc);
-        Set<UUID> guards = memberService.getGeneticTreeGuards(topAnc, false);
-        if (!guards.isEmpty() && guards.size() > 1) {
-            List<ContactDto> familyContactList = new ArrayList<>();
-            for (UUID guard :
-                    guards) {
-                familyContactList.add(ContactDto.builder().ownerId(guard.toString()).build());
-            }
-            sendAndFormService.sendContactRelativeStatus(familyContactList);
-        }
+        Set<String> guards = memberService.getGeneticTreeGuards(topAnc, false).stream().map(UUID::toString).collect(Collectors.toSet());
+        if (!guards.isEmpty() && guards.size() > 1) updateGuardTimes(guards);
+
     }
 }

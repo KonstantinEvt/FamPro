@@ -136,3 +136,31 @@
 {"choice": 3114, "text": "The message is successful sending"}
 {"choice": 3115, "text": "Uncorrected address string"}
 {"choice": 3116, "text": "Empty or uncorrected entered addresses of message. Check please and try again"}
+{"choice": 3117, "text": "Data of contact"}
+{"choice": 3118, "text": "Contact name"}
+{"choice": 3119, "text": "Contact annotation"}
+{"choice": 3120, "text": "Contact info"}
+{"choice": 3121, "text": "Remove contact"}
+{"choice": 3122, "text": "Edit contact"}
+{"choice": 3123, "text": "Prefers representation"}
+{"choice": 3124, "text": "Origin photo"}
+{"choice": 3125, "text": "Contact photo"}
+{"choice": 3126, "text": "Origin email"}
+{"choice": 3127, "text": "Contact email"}
+{"choice": 3128, "text": "Origin phone"}
+{"choice": 3129, "text": "Contact phone"}
+{"choice": 3130, "text": "Localisations"}
+{"choice": 3131, "text": "Birthday"}
+{"choice": 3132, "text": "Nickname"}
+{"choice": 3133, "text": "Contact name"}
+{"choice": 3134, "text": "Select photo"}
+{"choice": 3135, "text": "The selected contact will be completely removed from the system, both for you and for this user.<br>Do you confirm your decision?"}
+{"choice": 3136, "text": "The contact has been successfully removed from the system."}
+{"choice": 3137, "text": "The contact has been successfully edited."}
+{"choice": 3138, "text": "Contact editing failed."}
+{"choice": 3139, "text": "Contact photo is saved"}
+{"choice": 3140, "text": "Contact photo is not selected"}
+{"choice": 3141, "text": "Try to save contact photo is failure"}
+{"choice": 3142, "text": "Contact photo is removed"}
+{"choice": 3143, "text": "Origin photo is selected"}
+{"choice": 3144, "text": "Try to remove contact photo is failure"}

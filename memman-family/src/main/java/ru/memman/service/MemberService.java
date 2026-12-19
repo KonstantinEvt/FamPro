@@ -317,16 +317,14 @@ public class MemberService implements SimpleFamilyService {
     }
 
     @Transactional(readOnly = true)
-    public boolean checkThemeSecretForSecretLevel(SecretLevel secretLevel, ShortFamilyMember member, Optional<Guard> directiveGuard, Set<ShortFamilyMember> topAncestors) {
+    public boolean checkThemeSecretForSecretLevel(SecretLevel secretLevel, ShortFamilyMember member, Optional<Guard> directiveGuard, Set<UUID> geneticTreeGuard) {
         if (directiveGuard.isPresent() && directiveGuard.get().getId() != null) {
             UUID uuid = UUID.fromString(directiveGuard.get().getTokenUser());
-            Set<UUID> geneticTreeGuard = getGeneticTreeGuards(topAncestors, true);
             SecretLevel directiveGuardStatus = getSecretStatus(member, uuid, geneticTreeGuard, true);
             SecretLevel max = getMaxSecretLevelForMember(member, geneticTreeGuard, true);
             if (directiveGuardStatus == max) return true;
             else return secretLevel.ordinal() <= directiveGuardStatus.ordinal();
         } else {
-            Set<UUID> geneticTreeGuard = getGeneticTreeGuards(topAncestors, true);
             SecretLevel max = getMaxSecretLevelForMember(member, geneticTreeGuard, true);
             return SecretLevel.OPEN == max;
         }

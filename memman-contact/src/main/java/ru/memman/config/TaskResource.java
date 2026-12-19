@@ -6,6 +6,7 @@ import ru.memman.entity.RealMen;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import ru.memman.transcriters.AbstractTranscripter;
+import ru.memman.transcriters.BlrTranscripter;
 import ru.memman.transcriters.EnglishTranscripter;
 import ru.memman.transcriters.RusTranscripter;
 
@@ -35,6 +36,11 @@ public class TaskResource {
     AbstractTranscripter rusTranscript() {
         return new RusTranscripter();
     }
+    @Bean("blrTranscript")
+    AbstractTranscripter blrTranscript() {
+        return new BlrTranscripter();
+    }
+
 
     @Bean("englishTranscript")
     AbstractTranscripter englishTranscript() {

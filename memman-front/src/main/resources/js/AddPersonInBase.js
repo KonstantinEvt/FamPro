@@ -443,7 +443,7 @@ function changeAlive() {
 function drawSecurityMenu() {
     let temp = ``
     for (let i = 0; i < 11; i++) {
-        temp += `<label for="chooseSecure${i}" style="color: chocolate; padding-top: 5px">${globalTexts.get(2200 + i)}</label>
+        temp += `<label for="chooseSecure${i}" id="labelSecure${i}" style="color: chocolate; padding-top: 5px">${globalTexts.get(2200 + i)}</label>
         <select class="form-select" style="padding-bottom:2px; padding-top:2px;text-align: center" id="chooseSecure${i}" aria-label="chooseSecure${i}">            
             <option value="CONFIDENTIAL">${globalMenu.get(1400)}</option>
             <option value="ACTIVE_FAMILY">${globalTexts.get(2118)}</option>

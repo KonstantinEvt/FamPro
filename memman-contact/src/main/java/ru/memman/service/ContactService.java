@@ -5,7 +5,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.memman.dtos.ContactDto;
 import ru.memman.dtos.DirectiveGuards;
-import ru.memman.dtos.RecipientDto;
 import ru.memman.entity.Contact;
 import ru.memman.entity.ContactLocal;
 import ru.memman.entity.RealMen;
@@ -94,7 +93,7 @@ public class ContactService {
                 x.setRelation(SecretLevel.OPEN);
                 listToResetRelation.add(x);
             } else {
-                if (!x.isPreferContact() && x.getPerson().isExistPrimePhoto() && x.getRelation().ordinal() >= x.getPerson().getSecretLevelPhoto().ordinal())
+                if (!x.isPreferContactPhoto() && x.getPerson().isExistPrimePhoto() && x.getRelation().ordinal() >= x.getPerson().getSecretLevelPhoto().ordinal())
                     rightAgree.add(String.valueOf(SwitchPosition.LITTLE.ordinal()).concat(x.getPerson().getLinkExternId()));
             }
             x.setLastTimeUse(new Timestamp(System.currentTimeMillis()));
@@ -118,15 +117,22 @@ public class ContactService {
     private void assignMenToContact(RealMen realMen, RealMen men, Contact contact) {
         contact.setPerson(men);
         if (!contact.isOrigin()) {
-            if (men.getLocalisation() == realMen.getLocalisation())
-                contact.setName(men.getNickName());
-            else
-                contact.setName(transcriptHolder.getTranscript(realMen.getLocalisation()).transcritWordToLocalisation(transcriptHolder.getTranscript(men.getLocalisation()).transcritWordFromLocalisation(men.getNickName())));
+            contact.setName(transcriptNick(realMen.getLocalisation(), men.getLocalisation(), men.getNickName()));
             contact.setInfo(transcriptHolder.getTranscript(realMen.getLocalisation()).getDefaultInfo());
         }
     }
 
-    private List<ContactDto> generateSimpleContactListDto(List<Contact> contactList, String owner) {
+    public String transcriptNick(Localisation ownerLoc, Localisation personLoc, String nick) {
+        if (nick == null) return transcriptHolder.getTranscript(ownerLoc).getAbsent();
+        if (ownerLoc == personLoc) return nick;
+        if (ownerLoc == Localisation.EN)
+            return transcriptHolder.getTranscript(personLoc).transcritWordFromLocalisation(nick);
+        if (personLoc == Localisation.EN)
+            return transcriptHolder.getTranscript(ownerLoc).transcritWordToLocalisation(nick);
+        return transcriptHolder.getTranscript(ownerLoc).transcritWordToLocalisation(transcriptHolder.getTranscript(personLoc).transcritWordFromLocalisation(nick));
+    }
+
+    List<ContactDto> generateSimpleContactListDto(List<Contact> contactList, String owner) {
         List<ContactDto> contactDtoList = new ArrayList<>();
         if (contactList.stream().anyMatch(x -> x.getUuid() == null)) throw new RuntimeException("let`s change");
         contactList.forEach(x -> contactDtoList.add(ContactDto.builder()
@@ -200,60 +206,15 @@ public class ContactService {
         }
     }
 
-    public List<ContactDto> getContactsDto(String ownerId) {
-        List<ContactDto> contactDtoList = new ArrayList<>();
-        List<Contact> listToResetRelation = new ArrayList<>();
-        RealMen owner = onlineContactHolder.getOnlineManMap().get(ownerId);
-        if (owner == null) return contactDtoList;
-        Localisation localisation = owner.getLocalisation();
-        log.info("Текущая локализация: {}", localisation.name());
-        Collection<Contact> contacts = onlineContactHolder.getOnlineContactsMap().get(ownerId);
-        if (contacts == null || contacts.isEmpty()) {
-            log.info("Contact list is empty");
-            return contactDtoList;
-        }
-        Optional<Contact> first = contacts.stream().findFirst();
-        if (first.get().getLocalisation() != owner.getLocalisation())
-            covertContact(contacts, owner.getLocalisation(), first.get().getLocalisation());
-        AbstractTranscripter transcripter = transcriptHolder.getTranscript(localisation);
-        for (Contact con :
-                contacts) {
-            RealMen person = con.getPerson();
-            if (!Objects.equals(con.getPerson().getExternUuid(), ownerId) && (con.getLastTimeUse() == null || con.getLastTimeUse().before(person.getLastUpdate()))) {
-                listToResetRelation.add(con);
-            }
-            con.setLastTimeUse(new Timestamp(System.currentTimeMillis()));
-            contactDtoList.add(ContactDto.builder()
-                    .personUuid(con.getPersonUuid())
-                    .linkPersonUuid(person.getLinkExternId())
-                    .localisation(localisation)
-                    .personLocalisation(person.getLocalisation())
-                    .primePhoto(person.isExistPrimePhoto())
-                    .contactPhoto(con.isContactPhoto())
-                    .specify((con.getSpecify() == null) ? transcripter.getSpecify(Relation.OTHER) : transcripter.getSpecify(con.getSpecify()))
-                    .preferContact(con.isPreferContact())
-                    .lastOnline(person.getLastOnline())
-                    .online(person.isOnline())
-                    .change(con.isChange())
-                    .email(person.getEmail())
-                    .phone(person.getMainPhone())
-                    .relation(con.getRelation().ordinal())
-                    .secretLevelPhone(person.getSecretLevelPhone().ordinal())
-                    .secretLevelPhoto(person.getSecretLevelPhoto().ordinal())
-                    .secretLevelEmail(person.getSecretLevelEmail().ordinal())
-                    .info(con.getInfo())
-                    .name(con.getName())
-                    .build());
-            con.setChange(false);
-        }
-        if (!listToResetRelation.isEmpty() && !changeContactMap.containsKey(owner.getExternUuid())) {
-            changeContactMap.put(owner.getExternUuid(), new Timestamp(System.currentTimeMillis()));
-            checkRelation.add(generateSimpleContactListDto(listToResetRelation, owner.getExternUuid()));
-        }
-        return contactDtoList;
+    public List<ContactDto> getContactLocals(String ownerId, String externId) {
+        Optional<Contact> contact = onlineContactHolder.getOnlineContactsMap().get(ownerId).stream().filter(x -> Objects.equals(x.getPersonUuid(), externId)).findFirst();
+        if (contact.isEmpty() || !contact.get().isExistLocalisation()) return new ArrayList<>();
+        return contact.get().getLocals().stream().map(x -> ContactDto.builder().name(x.getName()).shortInfo(x.getShortInfo()).info(x.getInfo()).localisation(x.getLocalisation()).build()).toList();
     }
 
-    private void covertContact(Collection<Contact> contacts, Localisation ownerLoc, Localisation contactsLoc) {
+
+
+    public void covertContact(Collection<Contact> contacts, Localisation ownerLoc, Localisation contactsLoc) {
         AbstractTranscripter transOwner = transcriptHolder.getTranscript(ownerLoc);
         AbstractTranscripter transOld = transcriptHolder.getTranscript(contactsLoc);
         for (Contact con :
@@ -269,9 +230,11 @@ public class ContactService {
                         .origin(con.isOrigin())
                         .contact(con)
                         .localisation(contactsLoc)
+                        .shortInfo(con.getShortInfo())
                         .info(con.getInfo()).build());
                 con.setName(transOwner.transcritWordToLocalisation(transOld.transcritWordFromLocalisation(con.getName())));
                 con.setInfo(transOwner.getDefaultInfo());
+                con.setShortInfo(transOwner.getDefaultShortInfo());
                 con.setOrigin(false);
                 con.getLocals().add(contactLocal.get());
                 con.setLocalisation(ownerLoc);
@@ -282,21 +245,25 @@ public class ContactService {
     private void changeLocalOnMain(Contact contact, ContactLocal contactLocal) {
         String nick = contact.getName();
         String text = contact.getInfo();
+        String shortInfo = contact.getShortInfo();
         boolean origin = contact.isOrigin();
         Localisation localisation = contact.getLocalisation();
         contact.setName(contactLocal.getName());
         contact.setInfo(contactLocal.getInfo());
+        contact.setShortInfo(contactLocal.getShortInfo());
         contact.setLocalisation(contactLocal.getLocalisation());
         contact.setOrigin(contactLocal.isOrigin());
         contactLocal.setLocalisation(localisation);
         contactLocal.setName(nick);
         contactLocal.setInfo(text);
+        contactLocal.setShortInfo(shortInfo);
         contactLocal.setOrigin(origin);
     }
 
     @Transactional
     public void checkAndCreatNewContacts(List<ContactDto> contactDtoList) {
         if (contactDtoList.size() > 1) {
+            Timestamp now = new Timestamp(System.currentTimeMillis());
             List<String> realMenUuid = contactDtoList.stream().map(ContactDto::getOwnerId).toList();
             boolean select = contactDtoList.stream().anyMatch(x -> x.getRelation() == 1);
             Map<String, RealMen> realMenMap = realManRepository.getRealManWithContactsByExternId(realMenUuid).stream().collect(Collectors.toMap(RealMen::getExternUuid, x -> x));
@@ -305,9 +272,16 @@ public class ContactService {
             log.info(realMenMap.keySet().size());
             if (realMenUuid.size() == realMenMap.keySet().size()) {
                 List<Contact> newContacts = new LinkedList<>();
+                List<Contact> updateContacts = new LinkedList<>();
                 Map<String, List<Contact>> changeMap = new HashMap<>();
+                Map<String, RealMen> holderMenMap = onlineContactHolder.getOnlineManMap();
+                Map<String, RealMen> onlineMan = new HashMap<>();
                 for (RealMen owner :
                         realMenMap.values()) {
+                    RealMen inHolderMen = holderMenMap.get(owner.getExternUuid());
+                    owner.setLastUpdate(now);
+                    if (inHolderMen != null) inHolderMen.setLastUpdate(now);
+                    boolean online = inHolderMen != null && inHolderMen.isOnline();
                     List<Contact> listToResetRelation = new LinkedList<>();
                     List<Contact> freshContacts = new ArrayList<>();
                     if (owner.getContacts() == null) owner.setContacts(new HashSet<>());
@@ -321,46 +295,58 @@ public class ContactService {
                                 if (select) {
                                     contact1.setRelation(SecretLevel.OPEN);
                                     contact1.setSpecify(Relation.OTHER);
-                                } else listToResetRelation.add(contact1);
-                                freshContacts.add(contact1);
+                                } else if (online) listToResetRelation.add(contact1);
+                                if (online) freshContacts.add(contact1);
                             } else {
-                                if (!select) listToResetRelation.add(contact.get());
+                                if (select && contact.get().isDeleted()) {
+                                    contact.get().setDeleted(false);
+                                    updateContacts.add(contact.get());
+                                }
+                                if (online && !contact.get().isDeleted()) {
+                                    freshContacts.add(contact.get());
+                                    listToResetRelation.add(contact.get());
+                                }
                             }
                         }
                     }
-                    freshContactMap.put(owner.getExternUuid(), freshContacts);
-                    changeMap.put(owner.getExternUuid(), listToResetRelation);
+                    if (online) {
+                        onlineMan.put(owner.getExternUuid(), owner);
+                        freshContactMap.put(owner.getExternUuid(), freshContacts);
+                        changeMap.put(owner.getExternUuid(), listToResetRelation);
+                    }
                     // the next detach may be not needed
                     if (!listToResetRelation.isEmpty()) contactRepository.detachAll(listToResetRelation);
-                    onlineContactHolder.getOnlineManMap().putIfAbsent(owner.getExternUuid(), owner);
+                    holderMenMap.putIfAbsent(owner.getExternUuid(), owner);
                 }
                 if (!newContacts.isEmpty())
                     contactRepository.persistAll(newContacts);
+                if (!updateContacts.isEmpty())
+                    contactRepository.updateAll(updateContacts);
                 realManRepository.flush();
                 realManRepository.detachAll(realMenMap.values());
                 contactRepository.detachAll(newContacts);
-                for (RealMen ownerUuid :
-                        realMenMap.values()) {
-                    if (!changeMap.get(ownerUuid.getExternUuid()).isEmpty()) {
-                        checkRelation.add(generateSimpleContactListDto(changeMap.get(ownerUuid.getExternUuid()), ownerUuid.getExternUuid()));
-                        changeContactMap.put(ownerUuid.getExternUuid(), new Timestamp(System.currentTimeMillis()));
-                    }
-                    RealMen inHolderMen = onlineContactHolder.getOnlineManMap().get(ownerUuid.getExternUuid());
-                    if (inHolderMen.isOnline()) {
-                        List<Contact> freshContacts = freshContactMap.get(ownerUuid.getExternUuid());
-                        for (Contact freshContact :
-                                freshContacts) {
-                            freshContact.setOwner(inHolderMen);
-                            assignMenToContact(inHolderMen, onlineContactHolder.getOnlineManMap().get(freshContact.getPersonUuid()), freshContact);
-                        }
-                        if (inHolderMen.getContacts() == null) {
-                            inHolderMen.setContacts(new HashSet<>());
+                contactRepository.detachAll(updateContacts);
+                for (String ownerUuid :
+                        realMenUuid) {
+                    if (changeMap.get(ownerUuid)!=null&&!changeMap.get(ownerUuid).isEmpty()) {
+                        checkRelation.add(generateSimpleContactListDto(changeMap.get(ownerUuid), ownerUuid));
+                        changeContactMap.put(ownerUuid, now);
+                        RealMen inHolderMen = onlineMan.get(ownerUuid);
+                        if (inHolderMen != null && inHolderMen.isOnline()) {
+                            List<Contact> freshContacts = freshContactMap.get(ownerUuid);
+                            for (Contact freshContact :
+                                    freshContacts) {
+                                freshContact.setOwner(inHolderMen);
+                                assignMenToContact(inHolderMen, holderMenMap.get(freshContact.getPersonUuid()), freshContact);
+                            }
+                            if (inHolderMen.getContacts() == null) {
+                                inHolderMen.setContacts(new HashSet<>());
 //                            onlineContactHolder.getOnlineContactsMap().put(ownerUuid.getExternUuid(), inHolderMen.getContacts());
+                            }
+                            inHolderMen.getContacts().addAll(freshContacts);
+                            onlineContactHolder.getOnlineContactsMap().put(ownerUuid, inHolderMen.getContacts());
                         }
-                        inHolderMen.getContacts().addAll(freshContacts);
-                        onlineContactHolder.getOnlineContactsMap().put(ownerUuid.getExternUuid(), inHolderMen.getContacts());
                     }
-                    inHolderMen.setLastTimeUse(new Timestamp(System.currentTimeMillis()));
                 }
             } else {
                 Optional<String> freshLink = realMenUuid.stream().filter(x -> !realMenMap.containsKey(x)).findFirst();
@@ -372,7 +358,198 @@ public class ContactService {
         }
     }
 
-    public void editContact(String userUuid, RecipientDto recipientDto) {
+    @Transactional
+    public void removeContact(String userUuid, ContactDto contactDto) {
+        if (Objects.equals(userUuid, contactDto.getPersonUuid())) {
+            Optional<Contact> contact = contactRepository.getContact(contactDto.getUuid());
+            onlineContactHolder.getOnlineContactsMap().get(userUuid).stream().filter(x -> Objects.equals(x.getPersonUuid(), userUuid)).forEach(x -> x.setDeleted(true));
+            contact.ifPresent(x -> x.setDeleted(true));
+        } else {
+            List<String> rmUuids = List.of(userUuid, contactDto.getPersonUuid());
+            List<RealMen> contactMembers = realManRepository.getRealManWithContactsByExternId(rmUuids);
+            List<Contact> contacts = contactMembers.stream().flatMap(x -> x.getContacts().stream()).filter(x -> x.getSpecify().ordinal() != 0 && rmUuids.contains(x.getPersonUuid())).toList();
+            if (!contacts.isEmpty())
+                if (contacts.get(0).getRelation().ordinal() > 1) contacts.forEach(x -> x.setDeleted(true));
+                else contactRepository.removeAll(contacts);
+            Collection<Contact> cons = onlineContactHolder.getOnlineContactsMap().get(userUuid);
+            if (cons != null)
+                cons.stream().filter(x -> (Objects.equals(x.getPersonUuid(), contactDto.getPersonUuid()))).forEach(x -> x.setDeleted(true));
+            Collection<Contact> cons1 = onlineContactHolder.getOnlineContactsMap().get(contactDto.getPersonUuid());
+            if (cons1 != null)
+                cons1.stream().filter(x -> (Objects.equals(x.getPersonUuid(), userUuid))).forEach(x -> x.setDeleted(true));
+        }
+    }
+
+    @Transactional
+    public void editContact(String userUuid, List<ContactDto> contactDtoList) {
+        ContactDto contactDto = contactDtoList.stream().filter(ContactDto::isChange).findFirst().orElseThrow(() -> new RuntimeException("main content for edit contact not found"));
+        Collection<Contact> contacts = onlineContactHolder.getOnlineContactsMap().get(userUuid);
+        Optional<Contact> contact = contacts.stream().filter(x -> Objects.equals(x.getUuid(), contactDto.getUuid())).findFirst();
+        if (contact.isEmpty()) return;
+        Optional<Contact> inBaseContact = contactRepository.getContactWithLocalisations(contactDto.getUuid());
+        if (inBaseContact.isEmpty()) throw new RuntimeException("contact in base not found");
+        if (contactDto.getLocalisation() != contact.get().getLocalisation()) {
+            covertContact(contacts, contactDto.getLocalisation(), contact.get().getLocalisation());
+            onlineContactHolder.getOnlineManMap().get(userUuid).setLocalisation(contactDto.getLocalisation());
+            RealMen realMenRenew = realManRepository.getRealManByExternId(userUuid).orElseThrow(() -> new RuntimeException("User in base must be has"));
+            realMenRenew.setLocalisation(contactDto.getLocalisation());
+            realManRepository.update(realMenRenew);
+        }
+        changeContactByDto(contact.get(), contactDto);
+        changeContactTextsByDto(contact.get(), contactDto);
+        contactDtoList.remove(contactDto);
+        List<ContactLocal> removeList = new ArrayList<>();
+        if (contact.get().getLocals() != null) for (ContactLocal local :
+                contact.get().getLocals()) {
+            boolean remove = true;
+            for (ContactDto dto :
+                    contactDtoList) {
+                if (dto.getLocalisation() == local.getLocalisation()) {
+                    remove = false;
+                    break;
+                }
+            }
+            if (remove) removeList.add(local);
+        }
+        List<ContactLocal> removeLocals = new ArrayList<>();
+        if (!removeList.isEmpty()) {
+            log.warn("removing");
+            removeList.forEach(x -> {
+                contact.get().getLocals().remove(x);
+                log.warn("loc {}", x.getLocalisation());
+                if (inBaseContact.get().getLocals() != null) {
+                    Optional<ContactLocal> removeBase = inBaseContact.get().getLocals().stream().filter(y -> y.getLocalisation() == x.getLocalisation()).findFirst();
+                    removeBase.ifPresent(z -> {
+                        inBaseContact.get().getLocals().remove(z);
+                        removeLocals.add(z);
+                    });
+                }
+            });
+        }
+        if (!removeLocals.isEmpty()) contactRepository.removeLocalsAll(removeLocals);
+        Set<ContactLocal> newLocals = new HashSet<>();
+        if (!contactDtoList.isEmpty()) {
+            if (contact.get().getLocals() == null) contact.get().setLocals(new HashSet<>());
+            for (ContactDto dto :
+                    contactDtoList) {
+                Optional<ContactLocal> contactLocal = Optional.empty();
+                if (!contact.get().getLocals().isEmpty()) {
+                    contactLocal = contact.get().getLocals().stream().filter(x -> x.getLocalisation() == dto.getLocalisation()).findFirst();
+                }
+                if (contactLocal.isPresent()) changeLocal(contactLocal.get(), dto);
+                else {
+                    contact.get().setExistLocalisation(true);
+                    contactLocal = Optional.of(ContactLocal.builder()
+                            .name(dto.getName())
+                            .info(dto.getInfo())
+                            .shortInfo(dto.getShortInfo())
+                            .localisation(dto.getLocalisation())
+                            .origin(true).build());
+                    contact.get().getLocals().add(contactLocal.get());
+                    newLocals.add(contactLocal.get());
+                }
+            }
+        }
+        changeContactByDto(inBaseContact.get(), contactDto);
+        if (contactDto.getLocalisation() == inBaseContact.get().getLocalisation()) {
+            changeContactTextsByDto(inBaseContact.get(), contactDto);
+            if (!contactDtoList.isEmpty()) {
+                inBaseContact.get().setExistLocalisation(true);
+                if (inBaseContact.get().getLocals() == null) inBaseContact.get().setLocals(new HashSet<>());
+                else {
+                    for (ContactLocal local :
+                            inBaseContact.get().getLocals()) {
+                        Optional<ContactDto> contactLocalDto = contactDtoList.stream().filter(y -> y.getLocalisation() == local.getLocalisation()).findFirst();
+                        contactLocalDto.ifPresent(y -> changeLocal(local, y));
+                    }
+                }
+                if (!newLocals.isEmpty()) {
+                    inBaseContact.get().getLocals().addAll(newLocals);
+                    inBaseContact.get().getLocals().forEach(y -> y.setContact(inBaseContact.get()));
+                }
+            }
+        } else {
+            inBaseContact.get().setExistLocalisation(true);
+            contact.get().setExistLocalisation(true);
+            if (!contactDtoList.isEmpty()) {
+                Optional<ContactDto> mainLocal = contactDtoList.stream().filter(x -> x.getLocalisation() == inBaseContact.get().getLocalisation()).findFirst();
+                if (mainLocal.isPresent()) {
+                    changeContactTextsByDto(inBaseContact.get(), mainLocal.get());
+                    contactDtoList.remove(mainLocal.get());
+                }
+            }
+            boolean noMain = true;
+            if (inBaseContact.get().getLocals() == null) inBaseContact.get().setLocals(new HashSet<>());
+            else {
+                for (ContactLocal local :
+                        inBaseContact.get().getLocals()) {
+                    if (local.getLocalisation() == contactDto.getLocalisation()) {
+                        changeLocal(local, contactDto);
+                        noMain = false;
+                    } else if (!contactDtoList.isEmpty()) {
+                        Optional<ContactDto> contactLocal = contactDtoList.stream().filter(y -> y.getLocalisation() == local.getLocalisation()).findFirst();
+                        contactLocal.ifPresent(y -> {
+                            changeLocal(local, y);
+                            contactDtoList.remove(y);
+                        });
+                    }
+                }
+            }
+            if (noMain) contactDtoList.add(contactDto);
+            if (!contactDtoList.isEmpty()) {
+                contactDtoList.forEach(dto -> inBaseContact.get().getLocals().add(ContactLocal.builder()
+                        .name(dto.getName())
+                        .info(dto.getInfo())
+                        .shortInfo(dto.getShortInfo())
+                        .localisation(dto.getLocalisation())
+                        .contact(inBaseContact.get())
+                        .origin(true).build()));
+            }
+        }
+        if (inBaseContact.get().getLocals().isEmpty()) inBaseContact.get().setExistLocalisation(false);
+        if (contact.get().getLocals().isEmpty()) contact.get().setExistLocalisation(false);
+        contactRepository.update(inBaseContact.get());
+    }
+
+    private void changeLocal(ContactLocal local, ContactDto dto) {
+        boolean change = false;
+        if (!Objects.equals(local.getName(), dto.getName())) {
+            local.setName(dto.getName());
+            change = true;
+        }
+        if (!Objects.equals(local.getInfo(), dto.getInfo())) {
+            local.setInfo(dto.getInfo());
+            change = true;
+        }
+        if (!Objects.equals(local.getShortInfo(), dto.getShortInfo())) {
+            local.setShortInfo(dto.getShortInfo());
+            change = true;
+        }
+        if (change) local.setOrigin(true);
+    }
+
+    private void changeContactByDto(Contact x, ContactDto contactDto) {
+        x.setLastTimeUse(new Timestamp(System.currentTimeMillis()));
+        x.setOrigin(true);
+        x.setBirthday(contactDto.getBirthday());
+        x.setEmail(contactDto.getEmail());
+        x.setPhone(contactDto.getPhone());
+        x.setExistLocalisation(contactDto.isExistLocalisation());
+        x.setPreferContactPhoto(contactDto.isPreferContactPhoto());
+        x.setPreferContactPhone(contactDto.isPreferContactPhone());
+        x.setPreferContactEmail(contactDto.isPreferContactEmail());
+        x.setPreferContactName(contactDto.isPreferContactName());
+        x.setPreferContactBirthday(contactDto.isPreferContactBirthday());
+        x.setContactPhoto(contactDto.isContactPhoto());
+        x.setChange(true);
+    }
+
+    private void changeContactTextsByDto(Contact x, ContactDto contactDto) {
+        x.setName((contactDto.getName()));
+        x.setShortInfo(contactDto.getShortInfo());
+        x.setInfo(contactDto.getInfo());
+        x.setLocalisation(contactDto.getLocalisation());
+        x.setOrigin(true);
     }
 
     public boolean getAccessContact(String userUuid, String uuid) {
@@ -389,24 +566,26 @@ public class ContactService {
                 .personUuid(person.getExternUuid())
                 .contactPhoto(false)
                 .origin(false)
-                .preferContact(false)
+                .preferContactPhoto(false)
+                .preferContactEmail(false)
+                .preferContactPhone(false)
                 .localisation(owner.getLocalisation())
                 .build();
         AbstractTranscripter transcripterOwner = transcriptHolder.getTranscript(owner.getLocalisation());
         AbstractTranscripter transcripterPerson = transcriptHolder.getTranscript(person.getLocalisation());
         contact.setInfo(transcripterOwner.getDefaultInfo());
-        if (person.getNickName() == null)
-            contact.setName(transcripterOwner.getAbsent());
-        else if (person.getLocalisation() == owner.getLocalisation()) contact.setName(person.getNickName());
-        else
-            contact.setName(transcripterOwner.transcritWordToLocalisation(transcripterPerson.transcritWordFromLocalisation(person.getNickName())));
+        contact.setShortInfo(transcripterOwner.getDefaultShortInfo());
+        contact.setName(transcriptNick(owner.getLocalisation(), person.getLocalisation(), person.getNickName()));
         if (person.getLocalisation() != owner.getLocalisation()) {
             contact.setLocals(new HashSet<>());
+            contact.setExistLocalisation(true);
             contact.getLocals().add(ContactLocal.builder()
                     .localisation(person.getLocalisation())
                     .name(person.getNickName())
+                    .contact(contact)
                     .info(transcripterPerson.getDefaultInfo())
-                    .origin(false)
+                    .shortInfo(transcripterPerson.getDefaultShortInfo())
+                    .origin(true)
                     .build());
         }
         if (Objects.equals(owner.getExternUuid(), person.getExternUuid())) {
@@ -421,4 +600,16 @@ public class ContactService {
     public void persistNewContact(Contact contact) {
         contactRepository.persist(contact);
     }
+//
+//    public void setUpdateTime(List<ContactDto> list) {
+//        Map<String, Timestamp> updateMap = list.stream().collect(Collectors.toMap(ContactDto::getOwnerId, ContactDto::getLastOnline));
+//        List<RealMen> persons = realManRepository.getPersonsByUuids(updateMap.keySet());
+//        Map<String, RealMen> holder = onlineContactHolder.getOnlineManMap();
+//        for (RealMen realMen : persons) {
+//            realMen.setLastUpdate(updateMap.get(realMen.getExternUuid()));
+//            RealMen change = holder.get(realMen.getExternUuid());
+//            if (change != null) change.setLastUpdate(realMen.getLastUpdate());
+//        }
+//        realManRepository.updateAll(persons);
+//    }
 }

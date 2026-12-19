@@ -1,15 +1,12 @@
 package ru.memman.transcriters;
 
-
 import ru.memman.enums.*;
 
 import java.util.AbstractMap;
-import java.util.HashMap;
 import java.util.Map;
 
 public class EnglishTranscripter implements AbstractTranscripter {
-    public static final Map<String, String> matrixOfChange = new HashMap<>();
-    public final Map<String, String> matrixOfTextGeneration = Map.ofEntries(
+    public final Map<String, String> matrixOfTextGeneration = Map.<String, String>ofEntries(
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE.name().concat("1"), "The main information entered:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE.name().concat("2"), "<br>corresponds to another person in the database. Data entry has been cancelled.<br><strong>ID</strong> of person: "),
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE_HIDE.name().concat("1"), "The main information entered:<br>"),
@@ -52,10 +49,10 @@ public class EnglishTranscripter implements AbstractTranscripter {
             new AbstractMap.SimpleEntry<>(Subject.LINK_NEGATIVE.name().concat("2"), "<br>is failed"),
             new AbstractMap.SimpleEntry<>(Subject.NOT_FULLY.name().concat("1"), "The information entered:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.NOT_FULLY.name().concat("2"), "<br>is not fully."),
-            new AbstractMap.SimpleEntry<>("USER_NICK","User with nickname <em>(on request moment)</em>: <strong>"),
-            new AbstractMap.SimpleEntry<>("USER_NICK1","</strong> want "),
-            new AbstractMap.SimpleEntry<>("USER_NICK2","linking himself with person:<br>"),
-            new AbstractMap.SimpleEntry<>("USER_NICK3","set relationship between:<br>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK", "User with nickname <em>(on request moment)</em>: <strong>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK1", "</strong> want "),
+            new AbstractMap.SimpleEntry<>("USER_NICK2", "linking himself with person:<br>"),
+            new AbstractMap.SimpleEntry<>("USER_NICK3", "set relationship between:<br>"),
             new AbstractMap.SimpleEntry<>("USER_NICK4", "set contact with you"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name(), "The family members have completed the voting based on the request of user with nickname <em>(on request moment)</em>: <strong>"),
             new AbstractMap.SimpleEntry<>(Subject.END_VOTING.name().concat("1"), "</strong> which wanted "),
@@ -96,29 +93,31 @@ public class EnglishTranscripter implements AbstractTranscripter {
     public String getAbsent() {
         return "absent in database parent(s):<br>";
     }
+
     @Override
     public String getElection() {
         return "Are you agree with this operation?";
     }
+
     @Override
     public String getUser() {
         return "User";
     }
+
     @Override
     public String getUnknown() {
         return "<strong>Unknown</strong>";}
+
     @Override
     public String getNotFound() {
         return "User not found";
     }
-    @Override
-    public String getRequest() {
-        return "Your request ";
-    }
+
     @Override
     public String getRequestExist() {
         return "Request is already exist";
     }
+
     @Override
     public String getIncorrectRequest() {
         return "Uncorrected request";
@@ -127,26 +126,6 @@ public class EnglishTranscripter implements AbstractTranscripter {
     @Override
     public String getRequestIsDone() {
         return "Request is send";
-    }
-
-    @Override
-    public String getOut() {
-        return "Information is absent";
-    }
-
-    @Override
-    public String getClose() {
-        return "Hidden";
-    }
-
-    @Override
-    public String empty() {
-        return "<empty>";
-    }
-
-    @Override
-    public Map<String, String> getMatrixOfChange() {
-        return matrixOfChange;
     }
 
     @Override
@@ -160,18 +139,9 @@ public class EnglishTranscripter implements AbstractTranscripter {
     }
 
     @Override
-    public String getTextSwitchPosition(SwitchPosition switchPosition) {
-        return switchPosition.getCommit();
-    }
-
-    @Override
     public String getAnd() {
         return " and ";
     }
 
-    @Override
-    public String getRelation(Relation relation) {
-        return relation.getCommit();
-    }
 }
 

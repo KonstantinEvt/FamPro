@@ -1,6 +1,7 @@
 package ru.memman.service;
 
 
+import ru.memman.dtos.ContactDto;
 import ru.memman.dtos.FamilyDirective;
 import ru.memman.dtos.FamilyMemberDto;
 import ru.memman.dtos.TokenUser;
@@ -59,7 +60,8 @@ public class FacadeService implements SimpleFamilyService {
         FamilyDirective mainDirective = directiveLinkedList.pollLast();
         if (mainDirective == null || mainDirective.getFamilyMemberDto() == null)
             throw new RuntimeException("Directive is corrupt");
-
+        Set<UUID> updateGuardsUuids = new HashSet<>();
+        Set<UUID> beforeGuardsUuids = new HashSet<>();
         ShortFamilyMember mainMember;
         FamilyMemberDto mainDto = mainDirective.getFamilyMemberDto();
         Localisation localisation = (mainDto.getLocalisation() == null) ? Localisation.RU : mainDto.getLocalisation();
@@ -109,8 +111,9 @@ public class FacadeService implements SimpleFamilyService {
                 ancestors = memberService.getAllAncestors(mainMember);
                 topAncestors = ancestors.stream().filter(x -> x.getAncestors() == null || x.getAncestors().isBlank()).collect(Collectors.toSet());
             }
+            beforeGuardsUuids.addAll(memberService.getGeneticTreeGuards(topAncestors, true));
             if (role == UserRole.ADMIN || role == UserRole.MANAGER
-                    || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelEdit(), mainMember, guardFromDirective, topAncestors)) {
+                    || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelEdit(), mainMember, guardFromDirective, beforeGuardsUuids)) {
                 changing.setChangeIsPresent(true);
                 changing.setChangingMain(!Objects.equals(mainMember.getUuid(), mainDto.getUuid()));
                 changing.setChangingFather(getChangingStatus(mainDto.getFatherInfo(), mainMember.getFatherInfo()));
@@ -121,7 +124,7 @@ public class FacadeService implements SimpleFamilyService {
 
                 if (changing.getChangingFather().ordinal() > 4 || changing.getChangingMother().ordinal() > 4) {
                     if (role == UserRole.ADMIN || role == UserRole.MANAGER
-                            || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelRemove(), mainMember, guardFromDirective, topAncestors)) {
+                            || memberService.checkThemeSecretForSecretLevel(mainMember.getSecretLevelRemove(), mainMember, guardFromDirective, beforeGuardsUuids)) {
                         primeFamily = familyService.changeFamilyByRemoveParentLink(changing, primeFamily, mainMember, mainDto);
                     } else throw new RuntimeException("Haven't rights to change/remove parents");
 //                        тут нужен откат в модуль Storage
@@ -165,6 +168,11 @@ public class FacadeService implements SimpleFamilyService {
                             memberService.updateMember(mainMember);
                             familyToRemove.add(primeFamily);
                             changing.setOneChildInFamily(false);
+                            if (changing.getChangingMother().ordinal() == 3 && changing.getChangingFather().ordinal() == 3) {
+                                possiblePrime.get().getChildren().stream()
+                                        .filter(x -> !Objects.equals(x.getUuid(), mainMember.getUuid()))
+                                        .forEach(x -> updateGuardsUuids.addAll(memberService.getGeneticTreeGuards(Set.of(x), false)));
+                            }
                         } else {
                             for (ShortFamilyMember brother :
                                     potentialBloodBrothers)
@@ -243,6 +251,10 @@ public class FacadeService implements SimpleFamilyService {
                             familyService.addPersonToFamily(possiblePrime.get(), mainMember, RoleInFamily.CHILD, FamilyLevel.PRIMARY);
                             familyMemberLinkService.createFamilyLink(mainMember, possiblePrime.get(), RoleInFamily.CHILD, mainMember.getUuid(), null);
                             changing.setOneChildInFamily(false);
+                            if (changing.getChangingMother().ordinal() == 3 && changing.getChangingFather().ordinal() == 3) {
+                                possiblePrime.get().getChildren()
+                                        .forEach(x -> updateGuardsUuids.addAll(memberService.getGeneticTreeGuards(Set.of(x), false)));
+                            }
                         } else {
                             for (ShortFamilyMember brother :
                                     potentialBloodBrothers)
@@ -310,9 +322,10 @@ public class FacadeService implements SimpleFamilyService {
             }
             Family family = member.getFamilyWhereChild();
             Set<ShortFamilyMember> memberTopAncestors = memberService.getAllTopAncestors(member);
+            Set<UUID> memberGeneticTreeGuard = memberService.getGeneticTreeGuards(memberTopAncestors, true);
             boolean existBloodBrother = !childFamilies.isEmpty() && childFamilies.contains(family);
-            if (mainDirective.getTokenUser().equals("moderator") || Objects.equals(member.getCreator(), mainDirective.getTokenUser()) ||
-                    memberService.checkThemeSecretForSecretLevel(member.getSecretLevelEdit(), member, guardFromDirective, memberTopAncestors)) {
+            if (role == UserRole.ADMIN || role == UserRole.MANAGER || Objects.equals(member.getCreator(), mainDirective.getTokenUser()) ||
+                    memberService.checkThemeSecretForSecretLevel(member.getSecretLevelEdit(), member, guardFromDirective, memberGeneticTreeGuard)) {
                 log.info("check successful happened");
                 switch (processDirective.getSwitchPosition()) {
                     case CHILD -> {
@@ -342,7 +355,7 @@ public class FacadeService implements SimpleFamilyService {
                             familyService.addPersonToFamily(family, mainMember, (mainMember.getSex() == Sex.MALE) ? RoleInFamily.FATHER : RoleInFamily.MOTHER, FamilyLevel.PRIMARY);
                             familyMemberLinkService.createFamilyLink(mainMember, family, (mainMember.getSex() == Sex.MALE) ? RoleInFamily.FATHER : RoleInFamily.MOTHER, member.getUuid(), null);
                             memberService.addChildToFamilyMember(member, mainMember, mainMember.getSex());
-
+                            updateGuardsUuids.addAll(memberService.getGeneticTreeGuards(Set.of(member), false));
                         } else memberService.changeParentInformation(member, mainMember, mainMember.getSex());
                         log.info("child is setup");
                     }
@@ -351,6 +364,7 @@ public class FacadeService implements SimpleFamilyService {
                         familyService.addPersonToFamily(primeFamily, member, RoleInFamily.FATHER, FamilyLevel.PRIMARY);
                         familyMemberLinkService.createFamilyLink(member, primeFamily, RoleInFamily.FATHER, mainMember.getUuid(), null);
                         primeFamily.setHusband(member);
+                        updateGuardsUuids.addAll(memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(member),true));
                         log.info("father is setup");
                     }
                     case MOTHER -> {
@@ -358,12 +372,12 @@ public class FacadeService implements SimpleFamilyService {
                         familyService.addPersonToFamily(primeFamily, member, RoleInFamily.MOTHER, FamilyLevel.PRIMARY);
                         familyMemberLinkService.createFamilyLink(member, primeFamily, RoleInFamily.MOTHER, mainMember.getUuid(), null);
                         primeFamily.setWife(member);
+                        updateGuardsUuids.addAll(memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(member),true));
                         log.info("mother is setup");
                     }
                     default -> log.warn("Обнаружена нераспознанная директива");
                 }
                 memberService.updateMember(member);
-
             } else {
                 if (processDirective.getSwitchPosition() == SwitchPosition.CHILD
                         && ((mainMember.getSex() == Sex.MALE && Objects.equals(member.getFatherUuid(), UUID.fromString(mainDirective.getPerson())))
@@ -428,7 +442,8 @@ public class FacadeService implements SimpleFamilyService {
             sendAndFormService.formDirectiveToStorageForChangeStatus(null, mainMember.getUuid().toString(), null, KafkaOperation.RENAME, null, tempChecked);
 
         if (!childFamilies.isEmpty()) familyRepo.saveAll(childFamilies);
-
+        updateGuardsUuids.addAll(beforeGuardsUuids);
+        if (updateGuardsUuids.size()>1) guardService.updateGuardTimes(updateGuardsUuids.stream().map(UUID::toString).collect(Collectors.toSet()));
         if (!directiveList.isEmpty()) {
             log.info("Acceptable changes is done. Directives will be send");
             directiveService.checkSaveAndSendVotingDirective(directiveList);
@@ -446,12 +461,14 @@ public class FacadeService implements SimpleFamilyService {
         if (familyGuard.isEmpty()) {
             if (changing.getChangingMother() == ChangingStatus.SET || changing.getChangingFather() == ChangingStatus.SET) {
                 ShortFamilyMember brother = potentialBloodBrothers.stream().findFirst().orElseThrow(() -> new RuntimeException("family exist, but number of children 0"));
-                return memberService.checkThemeSecretForSecretLevel(family.getSecretLevelEdit(), brother, directiveGuard, memberService.getAllTopAncestors(brother));
+                Set<UUID> geneticTreeGuard = memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(brother), true);
+                return memberService.checkThemeSecretForSecretLevel(family.getSecretLevelEdit(), brother, directiveGuard, geneticTreeGuard);
             } else {
                 log.info("begin checking");
                 for (ShortFamilyMember fm :
                         potentialBloodBrothers) {
-                    if (!memberService.checkThemeSecretForSecretLevel(family.getSecretLevelEdit(), fm, directiveGuard, memberService.getAllTopAncestors(fm)))
+                    Set<UUID> geneticTreeGuard = memberService.getGeneticTreeGuards(memberService.getAllTopAncestors(fm), true);
+                    if (!memberService.checkThemeSecretForSecretLevel(family.getSecretLevelEdit(), fm, directiveGuard, geneticTreeGuard))
                         return false;
                     log.info("checking");
                 }

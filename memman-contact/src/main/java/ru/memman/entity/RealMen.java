@@ -7,6 +7,7 @@ import org.hibernate.annotations.Cache;
 import org.hibernate.annotations.CacheConcurrencyStrategy;
 import ru.memman.enums.SecretLevel;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.*;
 
@@ -31,6 +32,9 @@ public class RealMen {
 
     @Column(name = "nick")
     private String nickName;
+
+    @Column(name = "birthday")
+    private Date birthday;
 
     @Column(name = "email")
     private String email;
@@ -72,6 +76,10 @@ public class RealMen {
     @Enumerated(EnumType.STRING)
     @Column(name = "security_email")
     private SecretLevel secretLevelEmail;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "security_birthday")
+    private SecretLevel secretLevelBirthday;
 
     @Column(name = "main_phone")
     private String mainPhone;

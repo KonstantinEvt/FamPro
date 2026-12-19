@@ -1,63 +1,16 @@
 package ru.memman.transcriters;
 
 import com.ibm.icu.text.Transliterator;
-import org.springframework.stereotype.Component;
 import ru.memman.enums.Attention;
-import ru.memman.enums.Relation;
 import ru.memman.enums.Subject;
-import ru.memman.enums.SwitchPosition;
 
 import java.util.AbstractMap;
 import java.util.Map;
 
 public class RusTranscripter implements AbstractTranscripter {
-
-
     private static final String RUSSIAN_LATIN_BGN = "Russian-Latin/BGN";
     private static final String LATIN_RUSSIAN_BGN = "Latin-Russian/BGN";
-
-    private final Map<String, String> matrixOfChange = Map.ofEntries(
-            new AbstractMap.SimpleEntry<>("А", "аллея "),
-            new AbstractMap.SimpleEntry<>("Ал", "аллея "),
-            new AbstractMap.SimpleEntry<>("Аллея", "аллея "),
-
-            new AbstractMap.SimpleEntry<>("Г", "город "),
-            new AbstractMap.SimpleEntry<>("Гор", "город "),
-            new AbstractMap.SimpleEntry<>("Город", "город "),
-
-            new AbstractMap.SimpleEntry<>("Д", "дом "),
-            new AbstractMap.SimpleEntry<>("Дом", "дом "),
-            new AbstractMap.SimpleEntry<>("Дер", "деревня "),
-            new AbstractMap.SimpleEntry<>("Деревня", "деревня "),
-
-            new AbstractMap.SimpleEntry<>("К", "корпус "),
-            new AbstractMap.SimpleEntry<>("Кор", "корпус "),
-            new AbstractMap.SimpleEntry<>("Корп", "корпус "),
-            new AbstractMap.SimpleEntry<>("Корпус", "корпус "),
-
-            new AbstractMap.SimpleEntry<>("Кв", "квартира "),
-            new AbstractMap.SimpleEntry<>("Квартира", "квартира "),
-
-            new AbstractMap.SimpleEntry<>("Пос", "поселок "),
-            new AbstractMap.SimpleEntry<>("Поселок", "поселок "),
-            new AbstractMap.SimpleEntry<>("Посёлок", "поселок "),
-
-            new AbstractMap.SimpleEntry<>("Пр", "проспект "),
-            new AbstractMap.SimpleEntry<>("Просп", "проспект "),
-            new AbstractMap.SimpleEntry<>("Проспект", "проспект "),
-            new AbstractMap.SimpleEntry<>("Проезд", "проезд "),
-            new AbstractMap.SimpleEntry<>("Пер", "переулок "),
-            new AbstractMap.SimpleEntry<>("Переулок", "переулок "),
-
-            new AbstractMap.SimpleEntry<>("У", "улица "),
-            new AbstractMap.SimpleEntry<>("Ул", "улица "),
-            new AbstractMap.SimpleEntry<>("Улица", "улица "),
-
-            new AbstractMap.SimpleEntry<>("Ш", "шоссе "),
-            new AbstractMap.SimpleEntry<>("Шос", "шоссе "),
-            new AbstractMap.SimpleEntry<>("Шоссе", "шоссе "));
-
-    public final Map<String, String> matrixOfTextGeneration = Map.ofEntries(
+    public final Map<String, String> matrixOfTextGeneration = Map.<String, String>ofEntries(
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE.name().concat("1"), "Введенная основная информация:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE.name().concat("2"), "<br>соответствует другой персоне в базе. Ввод данных отменен.<br><strong>ID</strong> персоны: "),
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE_HIDE.name().concat("1"), "Введенная основная информация:<br>"),
@@ -72,11 +25,11 @@ public class RusTranscripter implements AbstractTranscripter {
             new AbstractMap.SimpleEntry<>(Subject.DUPLICATE_OTHER_HIDE_HARD.name().concat("2"), "<br>в совокупности с изменением даты рождения соответствует другой персоне в базе. Ввод данных отменен.<br><strong>ID</strong> персоны: "),
             new AbstractMap.SimpleEntry<>(Subject.RIGHTS.name().concat("1"), "Вы не имеете прав на действия с персоной:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.RIGHTS.name().concat("2"), "<br>Ввод данных отменен."),
-            new AbstractMap.SimpleEntry<>(Subject.MODERATION_CHILD.name().concat("1"), "Обнаруженый ребенок:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.MODERATION_CHILD.name().concat("1"), "Обнаруженный ребенок:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.MODERATION_CHILD.name().concat("2"), "<br>находится под модерацией/голосованием. Ввод данных отменен. Повторите Вашу попытку позже.<br><strong>ID</strong> ребенка:"),
-            new AbstractMap.SimpleEntry<>(Subject.MODERATION_FATHER.name().concat("1"), "Обнаруженый отец:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.MODERATION_FATHER.name().concat("1"), "Обнаруженный отец:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.MODERATION_FATHER.name().concat("2"), "<br>находится под модерацией/голосованием. Введенные данные отца игнорированы. Введите эти данные позже.<br><strong>ID</strong> отца: "),
-            new AbstractMap.SimpleEntry<>(Subject.MODERATION_MOTHER.name().concat("1"), "Обнаруженая мать:<br>"),
+            new AbstractMap.SimpleEntry<>(Subject.MODERATION_MOTHER.name().concat("1"), "Обнаруженная мать:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.MODERATION_MOTHER.name().concat("2"), "<br>находится под модерацией/голосованием. Введенные данные матери игнорированы. Введите эти данные позже.<br><strong>ID</strong> матери:  "),
             new AbstractMap.SimpleEntry<>(Subject.MODERATION_WARNING.name().concat("1"), "Персона:<br>"),
             new AbstractMap.SimpleEntry<>(Subject.MODERATION_WARNING.name().concat("2"), "<br>находится на модерации/голосовании. Ввод данных отменен. Повторите Вашу попытку позже.<strong>ID</strong> персоны: "),
@@ -121,7 +74,7 @@ public class RusTranscripter implements AbstractTranscripter {
             new AbstractMap.SimpleEntry<>(Subject.CONTACT_POSITIVE.name().concat("2"), "</strong> установлен.<br>Проверьте контакты."),
             new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("1"), "Контакт с пользователем: <strong>"),
             new AbstractMap.SimpleEntry<>(Subject.CONTACT_NEGATIVE.name().concat("2"), "</strong> отклонен."),
-            new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("1"), "Члены семьи закончили голосование по Вашему запроу о родственной связи между:<br>"),
+            new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("1"), "Члены семьи закончили голосование по Вашему запросу о родственной связи между:<br>"),
             new AbstractMap.SimpleEntry<>(Attention.VOTING_REQUESTER.name().concat("2"), "<br>Ждите результат.")
     );
 
@@ -168,7 +121,7 @@ public class RusTranscripter implements AbstractTranscripter {
 
     @Override
     public String getUnknown() {
-        return "<strong>Неизестный</strong>";
+        return "<strong>Неизвестный</strong>";
     }
 
     @Override
@@ -182,31 +135,6 @@ public class RusTranscripter implements AbstractTranscripter {
     }
 
     @Override
-    public String getRequest() {
-        return "Ваш запрос ";
-    }
-
-    @Override
-    public String getOut() {
-        return "Информация отсутствует";
-    }
-
-    @Override
-    public String getClose() {
-        return "Скрыто";
-    }
-
-    @Override
-    public String empty() {
-        return "<пусто>";
-    }
-
-    @Override
-    public Map<String, String> getMatrixOfChange() {
-        return matrixOfChange;
-    }
-
-    @Override
     public String getTextSubject(Subject subject) {
         return subject.getRus();
     }
@@ -217,19 +145,8 @@ public class RusTranscripter implements AbstractTranscripter {
     }
 
     @Override
-    public String getTextSwitchPosition(SwitchPosition switchPosition) {
-        return switchPosition.getRus();
-    }
-
-    @Override
     public String getAnd() {
         return " и ";
     }
-
-    @Override
-    public String getRelation(Relation relation) {
-        return relation.getRus();
-    }
-
 }
 

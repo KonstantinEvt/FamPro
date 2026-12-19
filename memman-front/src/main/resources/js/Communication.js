@@ -1,8 +1,10 @@
 let alternateLanguish = new Map([]);
 let activeAlt = '';
 let activeAddressList = [];
-
+let tempContact;
+setInterval(getContacts, delayContacts);
 async function menuFunc3100(uuidUser, name, attention) {
+    activeAlt = '';
     alternateLanguish.clear();
     activeAddressList = [];
     console.log("Contacts are painted");
@@ -133,7 +135,7 @@ function menuFunc3110(uuidUser, name, attention) {
                 <div class="accordion-body" style="padding-right: 5px;padding-left: 10px">
                     <div style="margin: 0 5% 0 5%; align-content: center; align-items: center">
                         <button id="addAlternateButton" class="btn btn-outline-warning" style="color: darkred" type="button" style="background:rgb(255,255,255,50%); font-family: 'Times New Roman', serif; font-size: 14px; text-align: center; color: darkred; margin: 12px 0 0 0;padding: 2px 5px 2px 5px;"
-                            onmouseover="backgroundChange('addAlternateButton','#ffc107')" onmouseout="backgroundChange('addAlternateButton','rgb(255,255,255,50%)')"  data-bs-toggle="modal" data-bs-target="#selectAlternate" onclick="saveIfExist(activeAlt)">${langMatrix.get("add")}</button>     
+                            onmouseover="backgroundChange('addAlternateButton','#ffc107')" onmouseout="backgroundChange('addAlternateButton','rgb(255,255,255,50%)')"  data-bs-toggle="modal" data-bs-target="#selectAlternate" onclick="saveIfExist(activeAlt,0)">${langMatrix.get("add")}</button>     
                         <div class="modal fade" id="selectAlternate" tabindex="-1" aria-labelledby="selectLangAlter" aria-hidden="true">
                             <div class="modal-dialog modal-dialog-centered">
                                 <div class="modal-content">
@@ -144,7 +146,7 @@ function menuFunc3110(uuidUser, name, attention) {
                                         <div id="selectAlterMenu"></div>
                                     </div>
                                     <div class="modal-footer">
-        <button type="button" id="acceptAlternateButton" class="btn btn-outline-warning" onmouseover="backgroundChange('acceptAlternateButton','#ffc107')" onmouseout="backgroundChange('acceptAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" onclick="addAlternate()">${langMatrix.get("add")}</button>
+        <button type="button" id="acceptAlternateButton" class="btn btn-outline-warning" onmouseover="backgroundChange('acceptAlternateButton','#ffc107')" onmouseout="backgroundChange('acceptAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" onclick="addAlternate(0,true)">${langMatrix.get("add")}</button>
         <button type="button" id="declineAlternateButton" class="btn btn-outline-warning" onmouseover="backgroundChange('declineAlternateButton','#ffc107')" onmouseout="backgroundChange('declineAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" aria-label="Close">${langMatrix.get("cansel")}</button>
                                     </div>
                                 </div>
@@ -230,7 +232,8 @@ onmouseover="backgroundChange('submitButton','#ffc107')" onmouseout="backgroundC
 function drawSelectContact() {
     const el = document.getElementById('sendingTo');
     for (let singleContact of contacts.values()) {
-        if (document.getElementById(`car${singleContact.externId}`) !== null) document.getElementById(`car${singleContact.externId}`).checked = false;}
+        if (document.getElementById(`car${singleContact.externId}`) !== null) document.getElementById(`car${singleContact.externId}`).checked = false;
+    }
     if (el.value !== null) {
         let checked = getContactsByString(el.value);
         for (let checkedElement of checked) {
@@ -248,7 +251,7 @@ function drawContactCarousel() {
             let tempImg;
             if (contactListElement.img === "") tempImg = defaultPhoto; else tempImg = URL.createObjectURL(contactListElement.img);
             temp += `<div class="card" style="height:110px; align-items:center;min-width:80px; max-width: 80px; border:0; margin: 0; padding: 0">
-                    <div class="card-title" style="margin: 0;font-size: 16px; color: darkred">${contactListElement.name}</div>
+                    <div class="card-title" style="margin: 0;font-size: 14px; width:72px; max-height:21px; overflow-x:auto; color: darkred">${(contactListElement.preferContactName) ? contactListElement.nameContact : contactListElement.name}</div>
                         <div style="width: 55px; height:55px; align-items:center;justify-content: center; display: flex;"><img src="${tempImg}" id="carImg${contactListElement.externId}" style="max-height:60px; min-width:40px; max-width:60px" class="img-fluid rounded-start rounded-end" alt="tytPhoto"></div>           
                     <div class="form-check form-switch">   
                         <input class="form-check-input" type="checkbox" name="car${contactListElement.externId}" id="car${contactListElement.externId}">
@@ -285,43 +288,77 @@ function selectAddressList() {
     document.getElementById("sendingTo").value = temp;
 }
 
-function saveIfExist(prev) {
-    if (prev !== '' && document.getElementById("chooseAlternate") !== undefined && document.getElementById("chooseAlternate") !== null) {
+function saveIfExist(prev, choice) {
+    if (prev !== '' && prev !== `undefined`
+        && document.getElementById("chooseAlternate") !== undefined
+        && document.getElementById("chooseAlternate") !== null) {
+        console.log(prev)
         backgroundChange(`altLoc${prev}`, 'rgb(255,255,255,50%)')
-        alternateLanguish.set(prev, {
+        if (choice === 0)
+            alternateLanguish.set(prev, {
+                localisation: prev,
+                subject: document.getElementById("subjectCreatAlter").value,
+                textInfo: document.getElementById("sendingTextAlter").value
+            }); else alternateLanguish.set(prev, {
             localisation: prev,
-            subject: document.getElementById("subjectCreatAlter").value,
-            textInfo: document.getElementById("sendingTextAlter").value
-        })
+            name: document.getElementById("nameAlter").value,
+            shortInfo: document.getElementById("shortInfoAlter").value,
+            info: document.getElementById("infoAlter").value
+        });
     }
 }
 
-function addAlternate() {
-    let lang = document.getElementById("messageForm").elements.chooseAlternate.value;
-    document.getElementById("alternateMessage").innerHTML = `
-    <label for="subjectCreatAlter" style="color: chocolate; padding-top: 5px">${langMatrix.get("subject")}</label>
-    <input class="form-control" type="text" id="subjectCreatAlter" name="subjectCreatAlter"
+function addAlternate(choice, handle) {
+    let lang;
+    if (handle) lang = document.getElementById("chooseAlternate").value;
+    else {
+        lang = alternateLanguish.keys().next().value;
+        activeAlt = lang;
+    }
+    let temp;
+    if (choice === 0) temp = `
+        <label for="subjectCreatAlter" style="color: chocolate; padding-top: 5px">${langMatrix.get("subject")}</label>
+        <input class="form-control" type="text" id="subjectCreatAlter" name="subjectCreatAlter"
            placeholder="${globalTexts.get(3103) + lang}">
         <label for="sendingTextAlter" style="color: chocolate; padding-top: 5px">${langMatrix.get("message")}</label>
         <textarea rows="5" cols="50" class="form-control" type="text" id="sendingTextAlter" name="sendingTextAlter"
-                  placeholder="${globalTexts.get(3104)}"></textarea>
+                  placeholder="${globalTexts.get(3104)}"></textarea>`;
+    else temp = `
+        <label for="nameAlter" style="color: darkred; padding-top: 5px">${globalTexts.get(3133)}</label>
+        <input class="form-control" type="text" id="nameAlter" name="nameAlter" value="" required>
+        <label for="shortInfoAlter" style="color: darkred; margin-top:20px; padding-top: 5px">${globalTexts.get(3119)}</label>
+        <textarea rows="2" cols="50" class="form-control" type="text" id="shortInfoAlter" name="shortInfoAlter"></textarea>
+        <label for="infoAlter" style="min-width:300px;color: darkred; text-align:center; padding-top: 5px; justify-content: center; display: flex;">${globalTexts.get(3120)}</label>
+        <textarea rows="5" cols="50" class="form-control"  style="min-width:300px;" type="text" id="infoAlter" name="infoAlter"></textarea>`;
+    document.getElementById("alternateMessage").innerHTML = temp + `
         <button id="removeActiveAlternate" class="btn btn-outline-warning" style="color: darkred; margin-top:12px" type="button" style="background:rgb(255,255,255,50%); font-family: 'Times New Roman', serif; font-size: 14px; text-align: center; color: darkred; margin: 12px 0 0 0;padding: 2px 5px 2px 5px;"
-                            onmouseover="backgroundChange('removeActiveAlternate','#ffc107')" onmouseout="backgroundChange('removeActiveAlternate','rgb(255,255,255,50%)')" onclick="removeAlternate()">${langMatrix.get("remove")}</button>     
+                            onmouseover="backgroundChange('removeActiveAlternate','#ffc107')" onmouseout="backgroundChange('removeActiveAlternate','rgb(255,255,255,50%)')" onclick="removeAlternate(${choice})">${langMatrix.get("remove")}</button>     
     <div id="pagLoc" style="color: chocolate; margin-top: 12px"></div>      
     `
-    alternateLanguish.set(lang, '');
-    creatLocPagination(lang);
+    if (handle) {
+        alternateLanguish.set(lang, '');
+        creatLocPagination(lang, choice);
+    } else {
+        creatLocPagination(lang, choice);
+        getAlternate(lang, lang, choice, false);
+    }
     drawSelectForm()
 }
 
-function removeAlternate() {
+function removeAlternate(choice) {
     alternateLanguish.delete(activeAlt);
     let lang = true;
     for (let langElement of alternateLanguish.keys()) {
-        creatLocPagination(langElement);
+        creatLocPagination(langElement, choice);
         activeAlt = langElement;
-        document.getElementById("subjectCreatAlter").value = alternateLanguish.get(langElement).subject;
-        document.getElementById("sendingTextAlter").value = alternateLanguish.get(langElement).textInfo;
+        if (choice === 0) {
+            document.getElementById("subjectCreatAlter").value = alternateLanguish.get(langElement).subject;
+            document.getElementById("sendingTextAlter").value = alternateLanguish.get(langElement).textInfo;
+        } else {
+            document.getElementById("nameAlter").value = alternateLanguish.get(langElement).name;
+            document.getElementById("shortInfoAlter").value = alternateLanguish.get(langElement).shortInfo;
+            document.getElementById("infoAlter").value = alternateLanguish.get(langElement).info;
+        }
         lang = false;
         break;
     }
@@ -332,27 +369,34 @@ function removeAlternate() {
     }
 }
 
-function getAlternate(prev, loc) {
-    saveIfExist(prev);
-    document.getElementById("subjectCreatAlter").value = alternateLanguish.get(loc).subject;
-    document.getElementById("sendingTextAlter").value = alternateLanguish.get(loc).textInfo;
-    backgroundChange(`altLoc${prev}`, 'rgb(255,255,255,50%)')
-    creatLocPagination(loc);
+function getAlternate(prev, loc, choice, handle) {
+    if (handle) saveIfExist(prev, choice);
+    if (choice === 0) {
+        document.getElementById("subjectCreatAlter").value = alternateLanguish.get(loc).subject;
+        document.getElementById("sendingTextAlter").value = alternateLanguish.get(loc).textInfo;
+    } else {
+        document.getElementById("nameAlter").value = alternateLanguish.get(loc).name;
+        document.getElementById("shortInfoAlter").value = alternateLanguish.get(loc).shortInfo;
+        document.getElementById("infoAlter").value = alternateLanguish.get(loc).info;
+    }
+    // if (prev !== '' && prev !== 'undefined')
+    backgroundChange(`altLoc${prev}`, 'rgb(255,255,255,50%)');
+    creatLocPagination(loc, choice);
 }
 
-function creatLocPagination(lang) {
+function creatLocPagination(lang, choice) {
     let tempPagLoc = `
         <div>${globalTexts.get(3108)}</div>
         <nav aria-label="LocNavigation">
-            <ul class="pagination">`
+            <ul class="pagination" style="max-width: 150px; overflow-x: auto">`
     for (let locOf of alternateLanguish.keys()) {
         tempPagLoc += ` <li class="page-item">
-                                <button class="btn btn-outline-warning" style="color: darkred" id="altLoc${locOf}" type="button" onclick="getAlternate('${lang}','${locOf}')">${locOf}</button>
+                                <button class="btn btn-outline-warning" style="color: darkred" id="altLoc${locOf}" type="button" onclick="getAlternate('${lang}','${locOf}',${choice},true)">${locOf}</button>
         </li>`
     }
     tempPagLoc += `</ul></nav>`
     document.getElementById("pagLoc").innerHTML = tempPagLoc;
-    backgroundChange(`altLoc${lang}`, '#ffc107');
+    if (document.getElementById(`altLoc${lang}`) !== null) backgroundChange(`altLoc${lang}`, '#ffc107');
     activeAlt = lang;
 }
 
@@ -377,13 +421,20 @@ async function getContacts() {
         if (contactsFetch !== null && !contactsFetch.isEmpty) {
             contactsFetch.forEach(contact => {
                     let fetchData = {
+                        uuid: contact.uuid,
                         name: contact.name,
                         info: contact.info,
+                        shortInfo: contact.shortInfo,
                         ownerID: contact.ownerID,
                         externId: contact.personUuid,
                         linkPersonUuid: contact.linkPersonUuid,
                         contactPhoto: contact.contactPhoto,
-                        preferContact: contact.preferContact,
+                        birthday: contact.birthday,
+                        preferContactName: contact.preferContactName,
+                        preferContactBirthday: contact.preferContactBirthday,
+                        preferContactPhoto: contact.preferContactPhoto,
+                        preferContactPhone: contact.preferContactPhone,
+                        preferContactEmail: contact.preferContactEmail,
                         primePhoto: contact.primePhoto,
                         relation: contact.relation,
                         localisation: contact.localisation,
@@ -391,6 +442,12 @@ async function getContacts() {
                         specify: contact.specify,
                         email: contact.email,
                         phone: contact.phone,
+                        emailContact: contact.emailContact,
+                        phoneContact: contact.phoneContact,
+                        nameContact: contact.nameContact,
+                        birthdayContact: contact.birthdayContact,
+                        existLocalisation: contact.existLocalisation,
+                        secretLevelBirthday: contact.secretLevelBirthday,
                         secretLevelPhoto: contact.secretLevelPhoto,
                         secretLevelPhone: contact.secretLevelPhone,
                         secretLevelEmail: contact.secretLevelEmail,
@@ -441,13 +498,13 @@ async function getContacts() {
         console.log(updateCon);
         for (let updateConElement of updateCon) {
             console.log(updateConElement.relation >= updateConElement.secretLevelPhoto);
-            if (updateConElement.contactPhoto && updateConElement.preferContact)
+            if (updateConElement.contactPhoto && updateConElement.preferContactPhoto)
                 loadPicture(endPoints.get("contactPhoto") + "/get/" + updateConElement.externId)
                     .then(r => {
                         updateConElement.img = r;
                         updateContactPhoto(updateConElement.externId, updateConElement.img)
                     })
-            else if (updateConElement.primePhoto && updateConElement.relation >= updateConElement.secretLevelPhoto)
+            else if (!updateConElement.preferContactPhoto && updateConElement.primePhoto && updateConElement.relation >= updateConElement.secretLevelPhoto)
                 loadPicture(endPoints.get("contactPhoto") + "/getPrivate/" + updateConElement.externId + "/" + updateConElement.linkPersonUuid).then(r => {
                     updateConElement.img = r;
                     updateContactPhoto(updateConElement.externId, updateConElement.img)
@@ -505,12 +562,14 @@ function drawContact(contactList, defaultPhoto, circle, active) {
     for (let contactListElement of contactList) {
         let tempImg;
         console.log(contactListElement.img)
-        if (contactListElement.img === "") tempImg = defaultPhoto; else tempImg = URL.createObjectURL(contactListElement.img);
-        temp += `<button style="border-color: rgb(0,0,0,0); background-color: rgb(0,0,0,0)" onclick="editContact(${contactListElement.externId})">
+        if (contactListElement.img === "") {
+            tempImg = defaultPhoto;
+        } else tempImg = URL.createObjectURL(contactListElement.img);
+        temp += `<button style="border-color: rgb(0,0,0,0); background-color: rgb(0,0,0,0)" onclick="editContact('${contactListElement.externId}')">
                     <div class="card" style="vertical-align:middle; height:110px; min-width:100px; width: 250px; margin: 0; padding: 0">
                     <div class="row g-0 no-gutters" style="vertical-align:middle; align-items:center; height:100px;">
                         <div class="col-1">
-                            <img src="${circle}" class="img-fluid rounded-start" style="width: 25px; margin-right: 3px;margin-left: 3px"  alt="tytCircle">                                               
+                            <img src="${circle}" class="img-fluid" style="width: 25px; margin-right: 3px;margin-left: 3px"  alt="tytCircle">                                               
                         </div>
                         <div class="col-4" style="padding: 3px 0 3px 5px">
                             <img src="${tempImg}" id="contact_image${contactListElement.externId}"  style="max-height:60px; min-width:40px" class="img-fluid rounded-start" alt="tytPhoto">                    
@@ -518,8 +577,8 @@ function drawContact(contactList, defaultPhoto, circle, active) {
                         </div>
                         <div class="col" style="vertical-align: top">
                             <div class="card-body" style="text-align: center;padding: 5px">
-                                <div class="card-title" style="margin: 0;font-size: 16px; color: darkred">${contactListElement.name}</div>
-                                <div class="card-text" style="font-size: 12px">${contactListElement.info}</div>
+                                <div class="card-title" style="max-width:133px; max-height:24px; overflow:auto; margin: 0;font-size: 16px; color: darkred">${(contactListElement.preferContactName) ? contactListElement.nameContact : contactListElement.name}</div>
+                                <div class="card-text" style="max-width:133px; max-height:40px;font-size: 12px; overflow:auto">${contactListElement.shortInfo}</div>
                                 <hr style="color:#a12121; width: 70%; margin:3px 0 3px 15%">`
         if (active) temp += `<div>${globalTexts.get(3110)}</div>`;
         else {
@@ -533,138 +592,439 @@ function drawContact(contactList, defaultPhoto, circle, active) {
     return temp;
 }
 
-function addContact() {
-    document.getElementById("resultPart").innerHTML = `
-<div style="text-align: center; color: chocolate;font-family: 'Times New Roman',serif; font-size: 18px">*** Добавить новый контакт ***</div>
-<form class="form-group" style="margin:5px; text-align: center" id="ContactForm">
-    <div class="container-fluid row mh-100 no-gutters">
-        <span class="col" style="width: 20%"></span>
-        <span class="col-6" style="min-width: 250px">
-            <label for="contactExternId" style="color: chocolate; padding-top: 5px">UUID человека:</label>
-            <input class="form-control" type="text" id="contactExternId" name="contactExternId" required>
-            <label for="contactName" style="color: chocolate; padding-top: 5px">Имя контакта:</label>
-            <input class="form-control" type="text" id="contactName" name="contactName" required>
-            <label for="contactText" style="color: chocolate; padding-top: 5px">Аннотация контакта:</label>
-            <textarea rows="5" cols="50" class="form-control" type="text" id="contactText" name="contactText"></textarea>
-        </span>
-        <span class="col" style="width: 20%"></span>
-    </div>  
-    <br>
-    <label for="contactPhoto" style="color: chocolate;">Файл фото</label>
-    <input class="form-control" type="file" style="font-size: 10px" id="contactPhoto" name="contactPhoto" value="DDD">
-    <br>
-    <button class="btn btn-outline-warning" style="color: darkred" type="button" onclick="submitAddContact()">Отправить</button>
-</form>
-<div style="font-size: 20px; text-align: center">Статус операции: <span id="resultListCreateContact"></span></div>
-<div style="font-size: larger; font-family: 'Times New Roman',serif; text-align: center">Photo Result: 
-        <span style="font-size: larger;font-family: bold,'Monotype Corsiva',serif" id="resultSaveContactPhoto"></span></div>
-    <br>
-`
-}
-
-function submitAddContact() {
-    const form = document.getElementById('ContactForm');
-    let formData = {
-        externId: form.elements.contactExternId.value,
-        info: form.elements.contactText.value,
-        name: form.elements.contactName.value,
-        urlPhoto: null,
-    }
-    if (document.getElementById("contactPhoto").files[0] != null) {
-        formData.urlPhoto = form.elements.contactExternId.value;
-        let contactPhoto = document.getElementById("contactPhoto").files[0];
-        let file = new FormData()
-        file.append("contactPhoto", contactPhoto);
-        file.append("externId", document.getElementById("contactExternId").value)
-        fetch(endPoints.get('photoContact') + `/saveContactPhoto`, {
-            method: 'POST',
-            headers: {},
-            body: file,
-        }).then(async status => {
-            document.getElementById("resultSaveContactPhoto").innerHTML = await status.text();
-        });
-    } else document.getElementById("resultSaveContactPhoto").innerHTML = 'Contact photo not selected!';
-
-    const jsonData = JSON.stringify(formData);
-    fetch(endPoints.get('recipient') + "/contact/add", {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: jsonData,
-    }).then(async status => {
-        document.getElementById("resultListCreateContact").innerHTML = await status.text();
-    });
-}
-
-
 function editContact(externID) {
-    document.getElementById("resultPart").innerHTML = `
-<div style="text-align: center; color: chocolate;font-family: 'Times New Roman',serif; font-size: 18px">*** Редактирование контакта ***</div>
-// <form class="form-group" style="margin:5px; text-align: center" id="ContactForm">
-//     <div class="container-fluid row mh-100 no-gutters">
-//         <span class="col" style="width: 20%"></span>
-//         <span class="col-6" style="min-width: 250px">
-//             <label for="contactExternId" style="color: chocolate; padding-top: 5px">UUID человека:</label>
-//             <input class="form-control" type="text" id="contactExternId" name="contactExternId" required>
-//             <label for="contactName" style="color: chocolate; padding-top: 5px">Имя контакта:</label>
-//             <input class="form-control" type="text" id="contactName" name="contactName" required>
-//             <label for="contactText" style="color: chocolate; padding-top: 5px">Аннотация контакта:</label>
-//             <textarea rows="5" cols="50" class="form-control" type="text" id="contactText" name="contactText"></textarea>
-//         </span>
-//         <span class="col" style="width: 20%"></span>
-//     </div>  
-//     <br>
-//     <label for="contactPhoto" style="color: chocolate;">Файл фото</label>
-//     <input class="form-control" type="file" style="font-size: 10px" id="contactPhoto" name="contactPhoto" value="DDD">
-//     <br>
-//     <button class="btn btn-outline-warning" style="color: darkred" type="button" onclick="submitEditContact(${externID})">Отправить</button>
-// </form>
-// <div style="font-size: 20px; text-align: center">Статус операции: <span id="resultListCreateContact"></span></div>
-// <div style="font-size: larger; font-family: 'Times New Roman',serif; text-align: center">Photo Result: 
-//         <span style="font-size: larger;font-family: bold,'Monotype Corsiva',serif" id="resultSaveContactPhoto"></span></div>
-//     <br>
+    activeAlt = '';
+    alternateLanguish.clear();
+    let contact = contacts.get(externID);
+
+    let tempImg;
+    tempContact = {
+        name: contact.name,
+        info: contact.info,
+        uuid: contact.uuid,
+        shortInfo: contact.shortInfo,
+        ownerID: contact.ownerID,
+        personUuid: contact.externId,
+        linkPersonUuid: contact.linkPersonUuid,
+        contactPhoto: contact.contactPhoto,
+        birthday: contact.birthday,
+        preferContactPhoto: contact.preferContactPhoto,
+        preferContactPhone: false,
+        preferContactEmail: false,
+        preferContactBirthday: false,
+        preferContactName: false,
+        primePhoto: contact.primePhoto,
+        relation: contact.relation,
+        localisation: contact.localisation,
+        personLocalisation: contact.personLocalisation,
+        email: contact.email,
+        phone: contact.phone,
+        emailContact: contact.emailContact,
+        phoneContact: contact.phoneContact,
+        nameContact: contact.nameContact,
+        birthdayContact: contact.birthdayContact,
+        existLocalisation: false,
+        secretLevelBirthday: contact.secretLevelBirthday,
+        secretLevelPhoto: contact.secretLevelPhoto,
+        secretLevelPhone: contact.secretLevelPhone,
+        secretLevelEmail: contact.secretLevelEmail,
+        lastOnline: contact.lastOnline,
+        change: true,
+        img: (contact.preferContactPhoto) ? "" : contact.img,
+        imgContact: (contact.preferContactPhoto) ? contact.img : ""
+    }
+    let labelBirthdayButton = langMatrix.get("origin");
+    let labelPhotoButton = (contact.preferContactPhoto) ? langMatrix.get("contact") : langMatrix.get("origin");
+    let labelPhoneButton = langMatrix.get("origin");
+    let labelEmailButton = langMatrix.get("origin");
+    let labelNameButton = langMatrix.get("origin");
+    let labelLocalButton = langMatrix.get("no");
+    let labelBirthday = 2103;
+    let labelPhoto = (contact.preferContactPhoto) ? 3125 : 3124;
+    let labelPhone = 3128;
+    let labelEmail = 3126;
+    let labelName = 3132;
+    let textOver = "";
+    if ((contact.preferContactPhoto && !contact.contactPhoto) || (!contact.preferContactPhoto && !contact.primePhoto)) textOver = globalTexts.get(3);
+    else if (!contact.preferContactPhoto && contact.primePhoto && contact.relation < contact.secretLevelPhoto) textOver = globalTexts.get(8);
+    let back = URL.createObjectURL(defaultPhotos.groundTrees)
+    if (contact.img === "") tempImg = URL.createObjectURL(defaultPhotos.person); else tempImg = URL.createObjectURL(contact.img);
+    document.getElementById("mainPanel").innerHTML = `<div class="main_title">${globalTexts.get(3117)}</div>
+    <div style="height: 84vh; max-width:100%; margin-top: 20px; font-size: 16px; overflow-x: auto; background: url('${back}') repeat">
+    <div class="container-fluid row mh-100 no-gutters def">
+    <div class="col-5" style="padding: 3px 2% 3px 3%; align-items:center; max-width: 400px;text-align:center; margin-top: 20px">
+            <div id="labelPhoto" style="color: chocolate;">${globalTexts.get(labelPhoto)}</div>
+            <div class="card" style="border:0; margin-top: 5%; margin-bottom:5%; height:170px; justify-content: center; align-items:center; display: flex;" id="imageDefault_contact">
+            <img src="${tempImg}" id="pictureDef_contact" style="max-height:190px" class="img-fluid rounded-start rounded-end" alt="tytPhoto">                    
+            <div class="card-img-overlay def" style="color:white; align-content:center;margin-top:-6%;" id="defTextOver">${textOver}</div>   
+            </div>
+            <div class="image_place" id="canvasBlock_contact" hidden="hidden" > 
+                        <canvas  style="max-width: 95% ;max-height:170px;" class="img-fluid rounded-start rounded-end" id="canvas_contact"></canvas>
+            </div>
+            <div class="container-fluid row def" id="contact_labelPhoto" style="margin-top:12px; margin-left:5%">
+                     <span class="col-10 def" style="text-align: center" >
+                        <label for="contact" id="label_contact" style="height:56px;overflow:auto;" class="label_change">${globalTexts.get(6)}</label>
+                        <input class="form-control" type="file" id="contact" name="contact" accept="image/*" style="display:none" onchange="selectInputImage('contact', 200,200)" >
+                    </span>
+                    <span class="col-1 def" style="text-align: left; height:46px; align-content: center">
+                        <button type="button" class="btn btn-outline-danger" style="padding: 3px" onclick="removeEntered('contact')">X</button>
+                    </span>
+            </div>
+        </div>
+        <div class="col-1 def" style="width: 5%"></div>
+        <div class="col-6 def" style="min-width: 120px; text-align: center">        
+            <label for="contact_labelName" id="labelName" style="color: darkred; padding-top: 5px">${globalTexts.get(labelName)}</label>
+            <input class="form-control" type="text" id="contact_labelName" name="contact_labelName" value="${contact.name}" required disabled>
+            <div style="font-style: italic; color:green">${contact.specify}</div>
+            <label for="contact_labelBirthday" id="labelBirthday" style="color: darkred; padding-top: 5px" >${globalTexts.get(labelBirthday)}</label>
+            <input class="form-control" type="date" id="contact_labelBirthday" name="contact_labelBirthday" value="${getDateToFull(new Date(contact.birthday))}" disabled>
+            <label for="contactShortText" style="color: darkred; margin-top:20px; padding-top: 5px">${globalTexts.get(3119)}</label>
+            <textarea rows="2" cols="50" class="form-control" type="text" id="contactShortText" name="contactShortText">${contact.shortInfo}</textarea>
+        </div>
+    </div>
+    <label for="contactText" style="min-width:300px;color: darkred; text-align:center; padding-top: 5px; justify-content: center; display: flex;">${globalTexts.get(3120)}</label>
+    <textarea rows="5" cols="50" class="form-control"  style="min-width:300px;" type="text" id="contactText" name="contactText">${contact.info}</textarea>
+    <div class="accordion" style="min-width:300px; margin: 5px 0 5px 0; --bs-accordion-active-bg: #eaecbd;  --bs-accordion-btn-focus-box-shadow: 0 0 0 0.25rem rgb(234 212 101 / 25%); padding-top: 4px" id="accordionContact" >
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+               <button class="accordion-button collapsed" style="padding-bottom:8px; padding-top:8px; color: darkred;text-align: center" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePreferContact" aria-expanded="true" aria-controls="collapsePreferContact">
+                ${globalTexts.get(3123)}
+                </button>
+            </h2>
+            <div id="collapsePreferContact" class="accordion-collapse collapse" data-bs-parent="#accordionContact">
+                <div class="accordion-body" style="padding-right: 5px;padding-left: 10px">
+                    <div class="container-fluid row mh-100 no-gutters">                        
+        <div class="col-4" style="text-align: center">
+            <label for="prefer_labelName" style="color: chocolate;font-style: italic;font-size: 14px">${langMatrix.get("name")}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%);width:90px; padding:2px 3px 2px 3px; color: black" id="prefer_labelName" name="prefer_labelName" 
+                    onmouseover="backgroundChange('prefer_labelName','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelName','rgb(255,255,255,50%)')" 
+                    onclick="changeOrigin('labelName')">${labelNameButton}</button></div>
+            <label for="prefer_labelBirthday" style="color: chocolate;font-style: italic;font-size: 14px">${globalTexts.get(3131)}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%); width:90px; padding:2px 3px 2px 3px;color: black" id="prefer_labelBirthday" name="prefer_labelBirthday" 
+                    onmouseover="backgroundChange('prefer_labelBirthday','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelBirthday','rgb(255,255,255,50%)')" 
+                    onclick="changeOrigin('labelBirthday')">${labelBirthdayButton}</button></div></div>
+        <div class="col-4" style="text-align: center">
+            <label for="prefer_labelPhone" style="color: chocolate;font-style: italic;font-size: 14px">${langMatrix.get("phone")}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%);width:90px; padding:2px 3px 2px 3px;color: black" id="prefer_labelPhone" name="prefer_labelPhone" 
+                    onmouseover="backgroundChange('prefer_labelPhone','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelPhone','rgb(255,255,255,50%)')" 
+                    onclick="changeOrigin('labelPhone')">${labelPhoneButton}</button></div>
+            <label for="prefer_labelEmail" style="color: chocolate;font-style: italic;font-size: 14px">${langMatrix.get("email")}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%); width:90px; padding:2px 3px 2px 3px;color: black" id="prefer_labelEmail" name="prefer_labelEmail" 
+                    onmouseover="backgroundChange('prefer_labelEmail','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelEmail','rgb(255,255,255,50%)')" 
+                    onclick="changeOrigin('labelEmail')">${labelEmailButton}</button></div>
+        </div>
+        <div class="col-4" style="text-align: center">
+            <label for="prefer_labelPhoto" style="color: chocolate;font-style: italic;font-size: 14px">${langMatrix.get("photo")}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%); width:90px; padding:2px 3px 2px 3px;color: black" id="prefer_labelPhoto" name="prefer_labelPhoto" 
+                    onmouseover="backgroundChange('prefer_labelPhoto','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelPhoto','rgb(255,255,255,50%)')" 
+                    onclick="changeOrigin('labelPhoto')">${labelPhotoButton}</button></div>                        
+            <label for="prefer_labelLocal" style="color: chocolate;font-style: italic;font-size: 14px">${globalTexts.get(3130)}</label>
+            <div style="margin-bottom:5px;justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%); width:90px; padding:2px 3px 2px 3px;color: black" id="prefer_labelLocal" name="prefer_labelLocal" 
+                    onmouseover="backgroundChange('prefer_labelLocal','#ffc107')"
+                    onmouseout="backgroundChange('prefer_labelLocal','rgb(255,255,255,50%)')" 
+                    onclick="changeExistLocal()">${labelLocalButton}</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" style="padding-bottom:8px; padding-top:8px; color: darkred;text-align: center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseContactContact" aria-expanded="false" aria-controls="collapseContactContact">
+                    ${globalTexts.get(2110)}
+                </button>
+            </h2>
+            <div id="collapseContactContact" class="accordion-collapse collapse" data-bs-parent="#accordionContact">
+                <div class="accordion-body" style="padding: 3px">                    
+                        <div class="container-fluid row mh-100 no-gutters">
+        <div id="labelEmail" style="text-align:center;" >${globalTexts.get(labelEmail)}</div>
+        <input class="form-control" type="text" id="contact_labelEmail" name="contactEmail" value="${contact.email}" disabled>
+        <div id="labelPhone" style="text-align:center;" >${globalTexts.get(labelPhone)}</div>
+        <input class="form-control" type="text" id="contact_labelPhone" name="contactPhone" value="${contact.phone}" disabled>                        
+                        </div>                     
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item" id="alterLocal" hidden="hidden">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" style="padding-bottom:8px; padding-top:8px; color: darkred;text-align: center" type="button" data-bs-toggle="collapse" data-bs-target="#collapseLocalContact" aria-expanded="false" aria-controls="collapseLocalContact">
+                   ${globalTexts.get(3105)}
+                </button>
+            </h2>
+            <div id="collapseLocalContact" class="accordion-collapse collapse" data-bs-parent="#accordionContact">
+                <div class="accordion-body" style="align-items:center; text-align:center; padding: 3px">
+                    <div style="margin: 0 5% 0 5%; align-content: center; align-items: center">
+                        <button id="addAlternateButton" class="btn btn-outline-warning" style="color: darkred" type="button" style="background:rgb(255,255,255,50%); font-family: 'Times New Roman', serif; font-size: 14px; text-align: center; color: darkred; margin: 12px 0 0 0;padding: 2px 5px 2px 5px;"
+                            onmouseover="backgroundChange('addAlternateButton','#ffc107')" onmouseout="backgroundChange('addAlternateButton','rgb(255,255,255,50%)')"  data-bs-toggle="modal" data-bs-target="#selectAlternate" onclick="saveIfExist(activeAlt,1)">${langMatrix.get("add")}</button>     
+                        <div class="modal fade" id="selectAlternate" tabindex="-1" aria-labelledby="selectLangAlter" aria-hidden="true">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content">
+                                    <div class="modal-header" style="background-color:#eaecbd;">
+                                        <div class="modal-title" id="selectLangAlter" style="color: darkred; text-align: center">${globalTexts.get(3106)}</div>
+                                    </div>
+                                    <div class="modal-body">        
+                                        <div id="selectAlterMenu"></div>
+                                    </div>
+                                    <div class="modal-footer">
+        <button type="button" id="acceptAlternateButton" class="btn btn-outline-warning" onmouseover="backgroundChange('acceptAlternateButton','#ffc107')" onmouseout="backgroundChange('acceptAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" onclick="addAlternate(1,true)">${langMatrix.get("add")}</button>
+        <button type="button" id="declineAlternateButton" class="btn btn-outline-warning" onmouseover="backgroundChange('declineAlternateButton','#ffc107')" onmouseout="backgroundChange('declineAlternateButton','rgb(255,255,255,50%)')" data-bs-dismiss="modal" aria-label="Close">${langMatrix.get("cansel")}</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="alternateMessage"></div>
+                    </div>                           
+                </div>
+            </div>
+        </div>
+        </div>
+         <div class="container-fluid row mh-100 no-gutters" style="margin:12px 0 12px 0;">    
+            <div class="col-4" style="justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%);padding-bottom:2px; padding-top:2px;" id="removeContact" name="removeContact" 
+                    onmouseover="backgroundChange('removeContact','#ffc107')"
+                    onmouseout="backgroundChange('removeContact','rgb(255,255,255,50%)')" 
+                     data-bs-toggle="modal" data-bs-target="#selectToFullRemove">${langMatrix.get("remove")}</button></div>
+            <div class="col-4" style="justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%);padding-bottom:2px; padding-top:2px;" id="acceptEditContact" name="accepteditContact" 
+                    onmouseover="backgroundChange('acceptEditContact','#ffc107')"
+                    onmouseout="backgroundChange('acceptEditContact','rgb(255,255,255,50%)')" 
+                    onclick="submitEditContact()">${langMatrix.get("edit")}</button></div>
+            <div class="col-4" style="justify-content: center; display: flex;"><button type="button" class="btn btn-outline-warning" style="background:rgb(255,255,255,50%);padding-bottom:2px; padding-top:2px;" id="exitContact" name="exitContact" 
+                    onmouseover="backgroundChange('exitContact','#ffc107')"
+                    onmouseout="backgroundChange('exitContact','rgb(255,255,255,50%)')" 
+                    onclick="menuFunc3100()">${langMatrix.get("logoutFront")}</button></div>
+         </div>    
+         <div class="modal fade" id="selectToFullRemove" tabindex="-1" aria-labelledby="attentionToRemove" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <div class="modal-title" id="attentionToRemove" style="color: darkred; text-align: center">${langMatrix.get("attention")}</div>
+                    </div>
+                    <div class="modal-body">${globalTexts.get(3135)}</div>
+                    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-danger" data-bs-dismiss="modal" onclick="removeContact()">${langMatrix.get("remove")}</button>
+        <button type="button" class="btn btn-outline-success" data-bs-dismiss="modal" aria-label="Close">${langMatrix.get("cansel")}</button>
+                    </div>
+                </div>
+            </div>
+        </div>   
+</div>         
 `
+    URL.revokeObjectURL(defaultPhotos.groundTrees);
+    if (contact.img === "") URL.revokeObjectURL(defaultPhotos.person); else URL.revokeObjectURL(contact.img);
+    if (contact.preferContactBirthday) changeOrigin("labelBirthday");
+    if (!contact.preferContactPhoto) document.getElementById("contact_labelPhoto").hidden = true;
+    if (contact.preferContactPhone) changeOrigin("labelPhone");
+    if (contact.preferContactEmail) changeOrigin("labelEmail");
+    if (contact.preferContactName) changeOrigin("labelName");
+    if (contact.existLocalisation) {
+        document.getElementById(`prefer_labelLocal`).disabled = true;
+        fetch(endPoints.get('contacts') + "/getLocals/" + externID, {
+            method: 'GET',
+        })
+            .then(r => r.json())
+            .then(list => {
+                if (list !== null) list.forEach(local => {
+                    alternateLanguish.set(local.localisation, {
+                        name: local.name,
+                        shortInfo: local.shortInfo,
+                        info: local.info,
+                        localisation: local.localisation
+                    })
+                })
+            })
+            .then(() => {
+                changeExistLocal();
+                addAlternate(1, false)
+            })
+        document.getElementById(`prefer_labelLocal`).disabled = false;
+    }
+
 }
 
-function submitEditContact(externId) {
-    const form = document.getElementById('ContactForm');
-    let formData = {
-        externId: externId,
-        info: form.elements.contactText.value,
-        name: form.elements.contactName.value,
-        urlPhoto: null,
-    }
-    if (document.getElementById("contactPhoto").files[0] != null) {
-        formData.urlPhoto = form.elements.contactExternId.value;
-        let contactPhoto = document.getElementById("contactPhoto").files[0];
-        let file = new FormData()
-        file.append("contactPhoto", contactPhoto);
-        file.append("externId", document.getElementById("contactExternId").value)
-        fetch(endPoints.get('contactPhoto') + `/saveContactPhoto`, {
-            method: 'POST',
-            headers: {},
-            body: file,
-        }).then(async status => {
-            document.getElementById("resultSaveContactPhoto").innerHTML = await status.text();
-        });
-    } else document.getElementById("resultSaveContactPhoto").innerHTML = 'Contact photo not selected!';
+function changeExistLocal() {
+    tempContact.existLocalisation = !tempContact.existLocalisation;
+    document.getElementById(`prefer_labelLocal`).innerHTML = (tempContact.existLocalisation) ? langMatrix.get("yes") : langMatrix.get("no");
+    drawSelectForm();
+    document.getElementById("alterLocal").hidden = !tempContact.existLocalisation;
+}
 
-    const jsonData = JSON.stringify(formData);
-    fetch(endPoints.get('recipient') + "/contact/add", {
+function changeOrigin(label) {
+    let textNum;
+    let prefer;
+    switch (label) {
+        case "labelEmail": {
+            tempContact.preferContactEmail = !tempContact.preferContactEmail;
+            prefer = tempContact.preferContactEmail
+            textNum = (prefer) ? 3127 : 3126;
+            if (prefer) document.getElementById(`contact_labelEmail`).value = tempContact.emailContact; else document.getElementById(`contact_labelEmail`).value = tempContact.email;
+            break;
+        }
+        case "labelPhone": {
+            tempContact.preferContactPhone = !tempContact.preferContactPhone;
+            prefer = tempContact.preferContactPhone
+            textNum = (prefer) ? 3129 : 3128;
+            if (prefer) document.getElementById(`contact_labelPhone`).value = tempContact.phoneContact; else document.getElementById(`contact_labelEmail`).value = tempContact.phone;
+            break;
+        }
+        case "labelBirthday": {
+            tempContact.preferContactBirthday = !tempContact.preferContactBirthday;
+            prefer = tempContact.preferContactBirthday
+            textNum = (prefer) ? 2103 : 2103;
+            if (prefer) document.getElementById(`contact_labelBirthday`).value = getDateToFull(new Date(tempContact.birthdayContact)); else document.getElementById(`contact_labelBirthday`).value = getDateToFull(new Date(tempContact.birthday));
+            break;
+        }
+        case "labelName": {
+            tempContact.preferContactName = !tempContact.preferContactName;
+            prefer = tempContact.preferContactName
+            textNum = (prefer) ? 3133 : 3132;
+            if (prefer) document.getElementById(`contact_labelName`).value = tempContact.nameContact; else document.getElementById(`contact_labelName`).value = tempContact.name;
+            break;
+        }
+        default : {
+            tempContact.preferContactPhoto = !tempContact.preferContactPhoto;
+            prefer = tempContact.preferContactPhoto
+            textNum = (prefer) ? 3125 : 3124;
+            let imageBlock = document.getElementById(`imageDefault_contact`);
+            let canvasBlock = document.getElementById(`canvasBlock_contact`);
+            let pictureDef = document.getElementById(`pictureDef_contact`);
+            document.getElementById("contact_labelPhoto").hidden = !tempContact.preferContactPhoto;
+            document.getElementById("defTextOver").innerHTML = ``;
+            if (tempContact.preferContactPhoto) {
+                if (tempContact.imgContact !== ``) {
+                    pictureDef.src = URL.createObjectURL(tempContact.imgContact);
+                    URL.revokeObjectURL(tempContact.imgContact);
+                } else if (tempContact.img !== ``) {
+                    pictureDef.src = URL.createObjectURL(tempContact.img);
+                    URL.revokeObjectURL(tempContact.img);
+                }
+                if (document.getElementById(`contact`).files[0] !== undefined && document.getElementById(`contact`).files[0] !== null) {
+                    imageBlock.hidden = true;
+                    canvasBlock.hidden = false;
+                } else {
+                    canvasBlock.hidden = true;
+                    imageBlock.hidden = false;
+                }
+            } else {
+                imageBlock.hidden = false;
+                canvasBlock.hidden = true;
+                if (tempContact.img !== ``) {
+                    pictureDef.src = URL.createObjectURL(tempContact.img);
+                    URL.revokeObjectURL(tempContact.img);
+                } else {
+                    pictureDef.src = URL.createObjectURL(defaultPhotos.person);
+                    URL.revokeObjectURL(defaultPhotos.person);
+                    if (!tempContact.primePhoto) {
+                        document.getElementById("defTextOver").innerHTML = globalTexts.get(3)
+                    } else if (tempContact.relation < tempContact.secretLevelPhoto) {
+                        document.getElementById("defTextOver").innerHTML = globalTexts.get(8)
+                    } else {
+                        document.getElementById("defTextOver").innerHTML = langMatrix.get("loading");
+                        loadPicture(endPoints.get("contactPhoto") + "/getPrivate/" + tempContact.personUuid + "/" + tempContact.linkPersonUuid)
+                            .then(r => {
+                                tempContact.img = r;
+                                pictureDef.src = URL.createObjectURL(r);
+                                URL.revokeObjectURL(r);
+                                document.getElementById("defTextOver").innerHTML = ``;
+                            }).catch(() => document.getElementById("defTextOver").innerHTML = globalTexts.get(9));
+                    }
+                }
+            }
+        }
+    }
+
+    document.getElementById(label).innerHTML = globalTexts.get(textNum);
+    document.getElementById(`prefer_${label}`).innerHTML = prefer ? langMatrix.get("contact") : langMatrix.get("origin");
+    document.getElementById(`contact_${label}`).disabled = !prefer
+}
+
+function removeContact() {
+    let jsonData = JSON.stringify(tempContact);
+    fetch(endPoints.get('contacts') + "/remove", {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: jsonData,
-    }).then(async status => {
-        document.getElementById("resultListCreateContact").innerHTML = await status.text();
-    });
+    }).then(() => getDialogFrame("menuFunc3100()", langMatrix.get("success"), globalTexts.get(3136)));
+}
+
+function submitEditContact() {
+    tempContact.info = document.getElementById("contactText").value;
+    tempContact.shortInfo = document.getElementById("contactShortText").value;
+    if (tempContact.preferContactName) tempContact.name = document.getElementById("contact_labelName").value;
+    if (tempContact.preferContactBirthday) tempContact.birthday = document.getElementById("contact_labelBirthday").value;
+    if (tempContact.preferContactEmail) tempContact.email = document.getElementById("contact_labelEmail").value;
+    if (tempContact.preferContactPhone) tempContact.phone = document.getElementById("contact_labelPhone").value;
+    let fetchData = [tempContact];
+    let toRemove = false
+    let editStat;
+    if (tempContact.preferContactPhoto&&getExistToProfileMember("contact")) tempContact.contactPhoto = true;
+    else if (!tempContact.preferContactPhoto) {
+        if (tempContact.contactPhoto === true) toRemove = true;
+        tempContact.contactPhoto = false;
+    }
+    if (tempContact.existLocalisation && alternateLanguish.size > 0) {
+        saveIfExist(activeAlt, 1);
+        alternateLanguish.forEach(x => fetchData.push(x));
+    }
+    let jsonData = JSON.stringify(fetchData);
+
+    fetch(endPoints.get('contacts') + "/edit", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: jsonData,
+        // }).then(async status => {
+        //     document.getElementById("resultListCreateContact").innerHTML = await status.text();
+    }).then(() => {
+        if (tempContact.preferContactPhoto) {
+            if (getExistToProfileMember("contact")) dropBlobToServer(document.getElementById("canvas_contact"), "contact", null, tempContact.personUuid)
+                .then(() => {
+                    editStat = true;
+                    resultEdit(true);
+                })
+                .catch(() => console.log("save contact photo error"));
+            else editStat = false;
+        } else if (toRemove) {
+            fetch(endPoints.get("contactPhoto") + "/remove/" + tempContact.personUuid)
+                .then(() => {
+                    editStat = true;
+                    resultEdit(true);
+                })
+                .catch(() => console.log("remove contact photo error"));
+        } else editStat = false;
+    }).then(() => {
+        if (editStat === undefined) resultEdit(); else if (!editStat) resultEdit(false);
+    })
+        .catch(() => {
+            getDialogFrame("menuFunc3100()", langMatrix.get("failure"), globalTexts.get(3138));
+            console.log("failure")
+        });
+}
+
+function resultEdit(result) {
+    let statusText = globalTexts.get(3137);
+    if (tempContact.preferContactPhoto) {
+        if (result === undefined) statusText += "<br>" + globalTexts.get(3141);
+        else if (result) statusText += "<br>" + globalTexts.get(3139);
+        else statusText += "<br>" + globalTexts.get(3140);
+
+    } else if (result === undefined) statusText += "<br>" + globalTexts.get(3144) + ".<br>" + globalTexts.get(3143);
+    else if (result) statusText += "<br>" + globalTexts.get(3142) + ".<br>" + globalTexts.get(3143);
+    else statusText += "<br>" + globalTexts.get(3143);
+    console.log("success")
+    getDialogFrame("menuFunc3100()", langMatrix.get("success"),
+        statusText);
 }
 
 function getContactsByString(str) {
     let addresses = str.split(",");
-    let clearNames=[];
+    let clearNames = [];
     for (let address of addresses) {
         clearNames.push(address.trim());
     }
@@ -679,7 +1039,7 @@ function getContactsByString(str) {
 
 function submitMessage(uuidUser, attention) {
     const form = document.getElementById('messageForm');
-    saveIfExist(activeAlt);
+    saveIfExist(activeAlt, 0);
     let alt = [];
     let sendTo = [];
     if (uuidUser !== undefined && uuidUser !== null && uuidUser !== "undefined") sendTo.push(uuidUser);

@@ -2,7 +2,7 @@ console.log(localStorage.getItem(`currentLang`));
 let currentLang = (localStorage.getItem(`currentLang`) === null) ? "ru" : localStorage.getItem('currentLang');
 const localisation = [{name: 'ru', value: 'Русский'},
     {name: 'en', value: 'English'},
-    {name: 'bu', value: 'Белорусский'}
+    {name: 'by', value: 'Беларускі'}
 ];
 const langEn = new Map([
     ['langTabLabel', 'Languish'],
@@ -24,6 +24,16 @@ const langRu = new Map([
     ['anonymous', 'Аноним'],
     ['VIP', 'VIP']
 ]);
+const langBy = new Map([
+    ['langTabLabel', 'Мова'],
+    ['selectLang', 'Выбраць'],
+    ['ADMIN', 'Адмін'],
+    ['LINKED_USER', 'Звязаны'],
+    ['SIMPLE_USER', 'Просты'],
+    ['BASE_USER', 'Базавы'],
+    ['anonymous', 'Ананім'],
+    ['VIP', 'VIP']
+]);
 const numOfPart = new Map([
     [10, 6],
     [1, 5],
@@ -31,7 +41,7 @@ const numOfPart = new Map([
     [3, 4],
     [4, 0],
     [5, 3],
-    [22,5]
+    [22, 5]
 ]);
 const globalMenuEn = new Map([
     [0, 'Welcome'],
@@ -51,6 +61,15 @@ const globalMenuRu = new Map([
     [4000, 'Дневник'],
     [5000, 'Перейти']
 ]);
+const globalMenuBy = new Map([
+    [0, 'Прывітанне'],
+    [1, 'Змена мовы'],
+    [1000, 'Новости'],
+    [2000, 'Навіна'],
+    [3000, 'Камунікацыя'],
+    [4000, 'Дзённік'],
+    [5000, 'Перайсці']
+]);
 let langMatrix = new Map([[``, ``]]);
 let globalTexts = new Map([[0, ``]]);
 let globalMenu = new Map([[0, ``]]);
@@ -59,7 +78,7 @@ let tempLoad;
 let tempChoice = new Map([]);
 let rawNewsMap = new Map([]);
 let systemRecipientID = "4825cb05-9a8c-373b-9c8a-1ff422af5c2f";
-let informerRecipientID="ba275e26-9a88-3cd9-bf6a-5507ca85053a";
+let informerRecipientID = "ba275e26-9a88-3cd9-bf6a-5507ca85053a";
 
 const endPoints = new Map([
         [`getLang`, `/front/languish/get`],
@@ -101,12 +120,24 @@ function drawLocalisationList() {
 
 function clearLoads(lang) {
     if (lang === undefined) lang = 'ru';
-    if (lang === 'en') {
-        globalMenu = globalMenuEn;
-        langMatrix = langEn
-    } else {
-        globalMenu = globalMenuRu;
-        langMatrix=langRu
+    switch (lang) {
+        case 'en': {
+            globalMenu = globalMenuEn;
+            langMatrix = langEn;
+            break;
+        }
+        case "ru": {
+            globalMenu = globalMenuRu;
+            langMatrix = langRu;
+            break;
+        }
+        case "by": {
+            globalMenu = globalMenuRu;
+            langMatrix = langRu;
+            break;
+        }
+        default:
+            console.log("unknown languish")
     }
     globalTexts.clear();
     localMenu.clear();
@@ -120,6 +151,9 @@ function setupLang() {
         switch (localStorage.getItem(`currentLang`)) {
             case "en":
                 changeLang("en", true);
+                break;
+            case "by":
+                changeLang("by", true);
                 break;
             default:
                 changeLang("ru", true);
@@ -137,7 +171,7 @@ function getRegisterLang() {
         response.text())
         .then(lang => {
                 console.log("Try to receive register languish", lang);
-                if (lang !== "en" && lang !== "ru") {
+                if (localisation.filter(x => x.name === lang).length === 0) {
                     currentLang = "ru";
                     setRegisterLang(currentLang).then(() => {
                         console.log("Установлен русский язык по-умолчвнию");
@@ -191,12 +225,21 @@ function changeLang(lang, first) {
 }
 
 function changeLangMenu(lang) {
-    if (lang === 'ru') {
-        document.getElementById('langTabLabel').innerHTML = langRu.get('langTabLabel');
-        document.getElementById('selectLang').innerHTML = langRu.get('selectLang');
-    } else {
-        document.getElementById('langTabLabel').innerHTML = langEn.get('langTabLabel');
-        document.getElementById('selectLang').innerHTML = langEn.get('selectLang');
+    switch (lang) {
+        case "en": {
+            document.getElementById('langTabLabel').innerHTML = langEn.get('langTabLabel');
+            document.getElementById('selectLang').innerHTML = langEn.get('selectLang');
+            break;
+        }
+        case "by": {
+            document.getElementById('langTabLabel').innerHTML = langBy.get('langTabLabel');
+            document.getElementById('selectLang').innerHTML = langBy.get('selectLang');
+            break;
+        }
+        default: {
+            document.getElementById('langTabLabel').innerHTML = langRu.get('langTabLabel');
+            document.getElementById('selectLang').innerHTML = langRu.get('selectLang');
+        }
     }
 }
 
@@ -224,7 +267,7 @@ function drawNavPanel() {
                            onclick="menuFunc2200(0)" hidden="hidden">${langMatrix.get("linkingButton")}</a></li>  
             </ul>`
     document.getElementById('navbarNavDropdown').innerHTML = temp;
-    document.getElementById(`mainMenu2400`).hidden=true;
+    document.getElementById(`mainMenu2400`).hidden = true;
 }
 
 function getCommon(choice) {
@@ -235,8 +278,8 @@ function getCommon(choice) {
 }
 
 function getLogout() {
-    let confirmNote=document.getElementById("logoutText");
-    if (confirmNote!==undefined&&confirmNote!==null) confirmNote.innerHTML=`<div class="spinner-border" role="status"> 
+    let confirmNote = document.getElementById("logoutText");
+    if (confirmNote !== undefined && confirmNote !== null) confirmNote.innerHTML = `<div class="spinner-border" role="status"> 
         <span class="visually-hidden">Logout...</span></div>`;
     fetch(endPoints.get("setOffline"), {
         method: 'GET',

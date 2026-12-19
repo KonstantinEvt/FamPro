@@ -5,6 +5,6 @@
     {"choice": 2100, "text": "Id"}
     {"choice": 2200, "text": "ФИО/ДР"}
     {"choice": 2300, "text": "ФИО"}
-    {"choice": 2400, "text": "ФО/ДР"}
+    {"choice": 2400, "text": "ИФ/ДР"}
     {"choice": 3101, "text": "Портал"}
     {"choice": 3102, "text": "Емайл"}

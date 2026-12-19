@@ -26,6 +26,7 @@ import java.util.*;
 public class RealManService {
     private final OnlineContactHolder onlineContactHolder;
     private final ContactService contactService;
+    private final OfflineService offlineService;
     private final RealManRepository realManRepository;
     private final LinkedList<OnlineUserDto> inline;
     private final LinkedList<List<DirectiveGuards>> directiveRights;
@@ -33,10 +34,14 @@ public class RealManService {
 
     public RealManService(OnlineContactHolder onlineContactHolder,
                           ContactService contactService,
+                          OfflineService offlineService,
                           RealManRepository realManRepository,
-                          LinkedList<OnlineUserDto> inline, LinkedList<List<DirectiveGuards>> directiveRights, Map<String, List<ContactDto>> differedSetMap) {
+                          LinkedList<OnlineUserDto> inline,
+                          LinkedList<List<DirectiveGuards>> directiveRights,
+                          Map<String, List<ContactDto>> differedSetMap) {
         this.onlineContactHolder = onlineContactHolder;
         this.contactService = contactService;
+        this.offlineService = offlineService;
         this.realManRepository = realManRepository;
         this.inline = inline;
         this.directiveRights = directiveRights;
@@ -54,7 +59,7 @@ public class RealManService {
                 if (realMen != null && onlineUserDto.isOnline()) {
                     log.info(realMen.getExternUuid());
                     onlineContactHolder.getOnlineManMap().put(onlineUserDto.getExternUuid(), realMen);
-                    log.info("User {} get from base and put to holder: ", onlineUserDto.getExternUuid());
+                    log.info("User {} get from base and put to holder", onlineUserDto.getExternUuid());
                     contactService.addContactsToHolder(realMen);
                     log.info("User {} contacts put to holder", onlineUserDto.getExternUuid());
                 }
@@ -78,6 +83,8 @@ public class RealManService {
                         .secretLevelPhoto(onlineUserDto.getSecretLevelPhoto())
                         .secretLevelPhone(onlineUserDto.getSecretLevelPhone())
                         .secretLevelEmail(onlineUserDto.getSecretLevelEmail())
+                        .secretLevelBirthday((onlineUserDto.getSecretLevelBirthday()))
+                        .birthday(onlineUserDto.getBirthday())
                         .mainPhone(onlineUserDto.getMainPhone())
                         .mainEmail(onlineUserDto.getMainEmail())
                         .existPrimePhoto(onlineUserDto.isPrimePhoto())
@@ -130,6 +137,14 @@ public class RealManService {
                     realMen.setSecretLevelEmail(onlineUserDto.getSecretLevelEmail());
                     change = true;
                 }
+                if (onlineUserDto.getSecretLevelBirthday() != null && onlineUserDto.getSecretLevelBirthday() != realMen.getSecretLevelBirthday()) {
+                    realMen.setSecretLevelBirthday(onlineUserDto.getSecretLevelBirthday());
+                    change = true;
+                }
+                if (onlineUserDto.getBirthday() != null && !Objects.equals(onlineUserDto.getBirthday(),realMen.getBirthday())) {
+                    realMen.setBirthday(onlineUserDto.getBirthday());
+                    change = true;
+                }
                 if (onlineUserDto.getSecretLevelPhone() != null && onlineUserDto.getSecretLevelPhone() != realMen.getSecretLevelPhone()) {
                     realMen.setSecretLevelPhone(onlineUserDto.getSecretLevelPhone());
                     change = true;
@@ -164,6 +179,8 @@ public class RealManService {
                     realMenRenew.setSecretLevelPhoto(realMen.getSecretLevelPhoto());
                     realMenRenew.setSecretLevelEmail(realMen.getSecretLevelEmail());
                     realMenRenew.setSecretLevelPhone(realMen.getSecretLevelPhone());
+                    realMenRenew.setSecretLevelBirthday(realMen.getSecretLevelBirthday());
+                    realMenRenew.setBirthday(realMen.getBirthday());
                     realMenRenew.setMainEmail(realMen.getMainEmail());
                     realMenRenew.setMainPhone(realMen.getMainPhone());
                     realMenRenew.setLocalisation(realMen.getLocalisation());
@@ -172,9 +189,10 @@ public class RealManService {
                     realMenRenew.setEmail(realMen.getEmail());
                     realManRepository.update(realMenRenew);
                 }
+                if (!realMen.isOnline()) offlineService.setOffline(realMen);
             }
             List<ContactDto> differed = differedSetMap.remove(onlineUserDto.getExternUuid());
-            if (differed != null && !differed.isEmpty()) {
+            if (differed != null && !differed.isEmpty() && onlineUserDto.isOnline()) {
                 contactService.checkAndCreatNewContacts(differed); log.info("will be creating new differed contacts");
             }
         }

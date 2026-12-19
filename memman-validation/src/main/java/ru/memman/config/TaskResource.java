@@ -13,11 +13,13 @@ public class TaskResource {
     AbstractTranscripter rusTranscript(){return new RusTranscripter();}
     @Bean("englishTranscript")
     AbstractTranscripter englishTranscript(){return new EnglishTranscripter();}
+    @Bean("blrTranscript")
+    AbstractTranscripter blrTranscript(){return new BlrTranscripter();}
 
     @Bean("transcriptHolder")
 //    @Scope(scopeName = SCOPE_PROTOTYPE,proxyMode = ScopedProxyMode.TARGET_CLASS)
     TranscriptHolder transcriptHolder() {
-        return new TranscriptHolder(rusTranscript(), englishTranscript());
+        return new TranscriptHolder(rusTranscript(), englishTranscript(), blrTranscript());
     }
 
 }

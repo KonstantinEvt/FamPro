@@ -1,0 +1,10 @@
+    {"choice": 1100, "text": "Сістэма"}
+    {"choice": 1200, "text": "&nbsp;Агульны&nbsp;"}
+    {"choice": 1300, "text": "&nbsp;Сям'я&nbsp;"}
+    {"choice": 1400, "text": "&nbsp;Асабісты"}
+    {"choice": 2100, "text": "Id"}
+    {"choice": 2200, "text": "ІМЯ/ДН"}
+    {"choice": 2300, "text": "ІМЯ"}
+    {"choice": 2400, "text": "ИП/ДН"}
+    {"choice": 3101, "text": "Партал"}
+    {"choice": 3102, "text": "Емайл"}

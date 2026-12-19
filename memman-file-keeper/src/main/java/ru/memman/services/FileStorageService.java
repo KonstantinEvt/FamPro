@@ -71,7 +71,7 @@ public class FileStorageService {
         getSystemNews();
         getCommonNews();
         getDefaultPhotos();
-        bucketsNames.addAll(List.of(primePhoto,defaultPhoto,commonNews, littlePrime,sysNews,burial,birth));
+        bucketsNames.addAll(List.of(primePhoto, defaultPhoto, commonNews, littlePrime, sysNews, burial, birth));
     }
 
     public void createBucketInMinioIfNotExist(String bucketName) {
@@ -200,22 +200,34 @@ public class FileStorageService {
         }
     }
 
-    public void deletePhoto(String bucket, String name) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
-        minioClient.removeObject(RemoveObjectArgs.builder()
-                .bucket(bucket)
-                .object(name)
-                .build());
+    public void deletePhoto(String bucket, String name) {
+        try {
+            minioClient.removeObject(RemoveObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(name)
+                    .build());
+        } catch (ServerException | InsufficientDataException | ErrorResponseException | IOException |
+                 NoSuchAlgorithmException | InvalidKeyException | InvalidResponseException | XmlParserException |
+                 InternalException e) {
+            throw new RuntimeException(e);
+        }
     }
 
-    public void renamePhoto(String bucket, String oldName, String newName) throws ServerException, InsufficientDataException, ErrorResponseException, IOException, NoSuchAlgorithmException, InvalidKeyException, InvalidResponseException, XmlParserException, InternalException {
-        minioClient.copyObject(CopyObjectArgs.builder()
-                .bucket(bucket)
-                .object(newName)
-                .source(CopySource.builder()
-                        .bucket(bucket)
-                        .object(oldName)
-                        .build())
-                .build());
+    public void renamePhoto(String bucket, String oldName, String newName) {
+        try {
+            minioClient.copyObject(CopyObjectArgs.builder()
+                    .bucket(bucket)
+                    .object(newName)
+                    .source(CopySource.builder()
+                            .bucket(bucket)
+                            .object(oldName)
+                            .build())
+                    .build());
+        } catch (ServerException | InsufficientDataException | ErrorResponseException | IOException |
+                 NoSuchAlgorithmException | InvalidKeyException | InvalidResponseException | XmlParserException |
+                 InternalException e) {
+            throw new RuntimeException(e);
+        }
         deletePhoto(bucket, oldName);
     }
 }

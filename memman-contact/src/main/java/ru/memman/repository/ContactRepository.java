@@ -6,6 +6,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import ru.memman.entity.Contact;
+import ru.memman.entity.ContactLocal;
 import ru.memman.entity.RealMen;
 
 import java.util.*;
@@ -30,6 +31,35 @@ public class ContactRepository {
         return contacts;
 
     }
+
+    @Transactional
+    public Optional<Contact> getContactWithLocalisations(UUID contactUuid) {
+        Optional<Contact> contact;
+        try {
+            contact = Optional.of(entityManager.createQuery("from Contact c left join fetch c.locals where c.uuid= :contactUuid", Contact.class)
+                    .setParameter("contactUuid", contactUuid)
+                    .getSingleResult());
+        } catch (RuntimeException e) {
+            log.warn("contact not found");
+            return Optional.empty();
+        }
+        return contact;
+
+    }
+    @Transactional
+    public Optional<Contact> getContact(UUID contactUuid) {
+        Optional<Contact> contact;
+        try {
+            contact = Optional.of(entityManager.createQuery("from Contact c where c.uuid= :contactUuid", Contact.class)
+                    .setParameter("contactUuid", contactUuid)
+                    .getSingleResult());
+        } catch (RuntimeException e) {
+            log.warn("contact not found");
+            return Optional.empty();
+        }
+        return contact;
+
+    }
     @Transactional
     public List<Contact> getContacts(Collection<UUID> uuids) {
         List<Contact> contacts;
@@ -44,6 +74,7 @@ public class ContactRepository {
         return contacts;
 
     }
+
     @Transactional
     public void detach(Contact contact) {
         try {
@@ -52,14 +83,40 @@ public class ContactRepository {
             log.warn("contact: {} not detached", contact.getPersonUuid());
         }
     }
+
     @Transactional
     public void detachAll(Collection<Contact> contacts) {
         try {
-            contacts.forEach(x->entityManager.detach(x));
+            contacts.forEach(x -> entityManager.detach(x));
         } catch (RuntimeException e) {
             log.warn("users not detached");
         }
     }
+    @Transactional
+    public void removeAll(Collection<Contact> contacts) {
+        try {
+            contacts.forEach(x -> entityManager.remove(x));
+        } catch (RuntimeException e) {
+            log.warn("users not detached");
+        }
+    }
+    @Transactional
+    public void removeLocalsAll(Collection<ContactLocal> contactLocals) {
+        try {
+            contactLocals.forEach(x -> entityManager.remove(x));
+        } catch (RuntimeException e) {
+            log.warn("users not detached");
+        }
+    }
+    @Transactional
+    public void update(Contact contact) {
+        try {
+            entityManager.merge(contact);
+        } catch (RuntimeException e) {
+            log.warn("contact not updated");
+        }
+    }
+
     @Transactional
     public void updateAll(Collection<Contact> contacts) {
         try {
@@ -78,6 +135,24 @@ public class ContactRepository {
             log.warn("pack of contacts not updated");
         }
     }
+//    @Transactional
+//    public void updateAllLocals(Collection<ContactLocal> contactLocals) {
+//        try {
+//            int count = 0;
+//            for (ContactLocal contact :
+//                    contactLocals) {
+//                count++;
+//                if (count == 100) {
+//                    entityManager.flush();
+//                    entityManager.clear();
+//                    count = 0;
+//                }
+//                entityManager.merge(contact);
+//            }
+//        } catch (RuntimeException e) {
+//            log.warn("pack of contacts not updated");
+//        }
+//    }
 
     @Transactional
     public void persistAll(List<Contact> contacts) {

@@ -7,10 +7,7 @@ import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.Set;
+import java.util.*;
 
 @Repository
 @AllArgsConstructor
@@ -76,5 +73,36 @@ private EntityManager entityManager;
             log.warn("guard is not update");
         }
         return guard;
+    }
+    @Transactional
+    public void updateGuardAll(Collection<Guard> guards) {
+        try {
+            int count = 0;
+            for (Guard guard :
+                    guards) {
+                count++;
+                if (count == 100) {
+                    entityManager.flush();
+                    entityManager.clear();
+                    count = 0;
+                }
+                entityManager.merge(guard);
+            }
+        } catch (RuntimeException e) {
+            log.warn("pack of guards not updated");
+        }
+    }
+    @Transactional
+    public List<Guard> findGuardsByUuids(Set<String> externUuids) {
+        List<Guard> guards;
+        try {
+            guards = entityManager.createQuery("from Guard r where r.tokenUser in :externUuids", Guard.class)
+                    .setParameter("externUuids", externUuids)
+                    .getResultList();
+        } catch (RuntimeException e) {
+            log.warn("something is wrong", e);
+            return new ArrayList<>();
+        }
+        return guards;
     }
 }

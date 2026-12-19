@@ -1,11 +1,11 @@
 function selectInputImage(place, picWidthMax, picHeightMax) {
     const fileName = document.getElementById(place).files[0].name;
-    document.getElementById(`label_${place}`).innerHTML = `${globalTexts.get(7)} : ${fileName}`
+    document.getElementById(`label_${place}`).innerHTML = `${globalTexts.get(7)}: ${fileName}`
     resizeImagePlus(place, picWidthMax, picHeightMax)
 }
 
 function removeEntered(place) {
-    document.getElementById(place).files = null;
+    document.getElementById(place).value = null;
     document.getElementById(`label_${place}`).innerHTML = globalTexts.get(6)
     document.getElementById(`canvasBlock_${place}`).hidden = true;
     document.getElementById(`imageDefault_${place}`).hidden = false;
@@ -113,7 +113,9 @@ async function uploadPhoto(place, blob, bucket, namePhoto) {
     file.append("photo", blob);
     file.append("place", place)
     let url;
-    if (place === "news") url = endPoints.get("fileSystem") + `/save`; else url = endPoints.get("filePrivate") + `/save`
+    if (place === "news") url = endPoints.get("fileSystem") + `/save`;
+    else if (place==="contact") url= endPoints.get("contactPhoto") + `/save`;
+    else url = endPoints.get("filePrivate") + `/save`
     await fetch(url, {
         method: 'POST',
         headers: {},

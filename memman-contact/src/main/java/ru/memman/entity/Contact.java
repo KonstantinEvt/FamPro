@@ -6,6 +6,7 @@ import ru.memman.enums.Localisation;
 import ru.memman.enums.Relation;
 import ru.memman.enums.SecretLevel;
 
+import java.sql.Date;
 import java.sql.Timestamp;
 import java.util.Objects;
 import java.util.Set;
@@ -39,7 +40,25 @@ public class Contact {
     private boolean contactPhoto;
 
     @Column(name = "prefer_contact_photo")
-    private boolean preferContact;
+    private boolean preferContactPhoto;
+
+    @Column(name = "prefer_contact_phone")
+    private boolean preferContactPhone;
+
+    @Column(name = "prefer_contact_email")
+    private boolean preferContactEmail;
+
+    @Column(name = "prefer_contact_birthday")
+    private boolean preferContactBirthday;
+
+    @Column(name = "prefer_contact_name")
+    private boolean preferContactName;
+
+    @Column(name = "contact_email")
+    private String email;
+
+    @Column(name = "contact_phone")
+    private String phone;
 
     @Column(name = "contact_name")
     private String name;
@@ -50,8 +69,17 @@ public class Contact {
     @Column(name = "origin")
     private boolean origin;
 
-    @Column(name = "justDelete")
-    private boolean justDelete;
+    @Column(name = "deleted")
+    private boolean deleted;
+
+//    @Column(name = "justDelete")
+//    private boolean justDelete;
+
+    @Column(name = "birthday")
+    private Date birthday;
+
+    @Column(name = "short_info")
+    private String shortInfo;
 
     @Column(name = "last_time_use")
     private Timestamp lastTimeUse;
@@ -67,15 +95,19 @@ public class Contact {
     @Transient
     private boolean change;
 
+    @Column(name = "exist_localisation")
+    private boolean existLocalisation;
+
     @Column(name = "localisation")
     @Enumerated(EnumType.STRING)
     private Localisation localisation;
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Contact contact = (Contact) o;
-        return contactPhoto == contact.contactPhoto && origin == contact.origin && justDelete == contact.justDelete && Objects.equals(uuid, contact.uuid) && Objects.equals(personUuid, contact.personUuid) && Objects.equals(name, contact.name) && Objects.equals(info, contact.info) && Objects.equals(lastTimeUse, contact.lastTimeUse) && relation == contact.relation && specify == contact.specify;
+        return contactPhoto == contact.contactPhoto && preferContactPhoto == contact.preferContactPhoto && preferContactPhone == contact.preferContactPhone && preferContactEmail == contact.preferContactEmail && preferContactBirthday == contact.preferContactBirthday && preferContactName == contact.preferContactName && origin == contact.origin && deleted == contact.deleted && change == contact.change && existLocalisation == contact.existLocalisation && Objects.equals(uuid, contact.uuid) && Objects.equals(locals, contact.locals) && Objects.equals(personUuid, contact.personUuid) && Objects.equals(email, contact.email) && Objects.equals(phone, contact.phone) && Objects.equals(name, contact.name) && Objects.equals(info, contact.info) && Objects.equals(birthday, contact.birthday) && Objects.equals(shortInfo, contact.shortInfo) && Objects.equals(lastTimeUse, contact.lastTimeUse) && relation == contact.relation && specify == contact.specify && localisation == contact.localisation;
     }
 
     @Override

@@ -369,7 +369,8 @@ public class FamilyServiceImp implements SimpleFamilyService {
         ShortFamilyMember effectiveChild = getEffectiveChild(family.getFamilyMemberLinks());
         Optional<Guard> guard = guardService.findGuard(token);
         Set<ShortFamilyMember> ancestors = memberService.getAllTopAncestors(effectiveChild);
-        if (memberService.checkThemeSecretForSecretLevel(family.getSecretLevelGet(), effectiveChild, guard, ancestors))
+        Set<UUID> geneticTreeGuard = memberService.getGeneticTreeGuards(ancestors, true);
+        if (memberService.checkThemeSecretForSecretLevel(family.getSecretLevelGet(), effectiveChild, guard, geneticTreeGuard))
             return covertFamilyToDto(family);
         else throw new RuntimeException("You have`t rights");
     }

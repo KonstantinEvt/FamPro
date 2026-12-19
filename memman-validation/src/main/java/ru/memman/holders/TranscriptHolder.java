@@ -12,10 +12,12 @@ import java.util.Objects;
 public class TranscriptHolder {
     private final AbstractTranscripter rusTranscript;
     private final AbstractTranscripter englishTranscript;
+    private final AbstractTranscripter blrTranscript;
 
-    public TranscriptHolder(AbstractTranscripter rusTranscript, AbstractTranscripter englishTranscript) {
+    public TranscriptHolder(AbstractTranscripter rusTranscript, AbstractTranscripter englishTranscript, AbstractTranscripter blrTranscript) {
         this.rusTranscript = rusTranscript;
         this.englishTranscript = englishTranscript;
+        this.blrTranscript = blrTranscript;
     }
 
     public AbstractTranscripter getTranscript(FamilyMemberDto familyMemberDto, String localisation) {

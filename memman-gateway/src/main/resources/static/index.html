@@ -86,11 +86,12 @@
         <h5 class="offcanvas-title" id="langTabLabel"></h5>
         <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
-    <div class="offcanvas-body" id="locForm" >
-        <form id="locForm1"  onclick="changeLangMenu(loc.value)">
+    <div class="offcanvas-body" id="locForm">
+        <form id="locForm1" onclick="changeLangMenu(loc.value)">
             <br>
             <div>
-                <button id="selectLang" type="button" class="btn btn-outline-warning" data-bs-dismiss="offcanvas" aria-label="Close" onclick="changeLang(loc.value)"></button>
+                <button id="selectLang" type="button" class="btn btn-outline-warning" data-bs-dismiss="offcanvas"
+                        aria-label="Close" onclick="changeLang(loc.value)"></button>
             </div>
             <br>
             <div>
@@ -101,25 +102,34 @@
                 <input type="radio" id="ruLoc" name="loc" value="ru"/>
                 <label for="ruLoc">Русский </label>
             </div>
+            <div>
+                <input type="radio" id="byLoc" name="loc" checked value="by"/>
+                <label for="byLoc">Беларускі </label>
+            </div>
         </form>
     </div>
 </div>
 <nav class="navbar navbar-dark bg-dark">
     <div class="container-fluid row mh-100 no-gutters">
         <h1 id="mainTitle"
-              style="color: chocolate; font-family: 'Times New Roman',serif; font-size: xx-large; text-align: center">Memman</h1>
-        <h2 id="secondaryTitle" style="color: chocolate; font-family: 'Times New Roman',serif; font-style: italic; font-size: x-large; text-align: center">Memory of Mankind</h2>
+            style="color: chocolate; font-family: 'Times New Roman',serif; font-size: xx-large; text-align: center">
+            Memman</h1>
+        <h2 id="secondaryTitle"
+            style="color: chocolate; font-family: 'Times New Roman',serif; font-style: italic; font-size: x-large; text-align: center">
+            Memory of Mankind</h2>
     </div>
 </nav>
 <br>
 <div class="container-fluid row mh-100 no-gutters">
 
-<div class="card" style="align-content: center">
-    <div class="card-body">
-        <div class="card-title" id="workingStatus" style="color: chocolate; font-family: 'Times New Roman',serif; font-style: italic; font-size: x-large; text-align: center" ></div>
-        <p class="card-text"  id="workingStatusText" style="color: black; font-family: 'Times New Roman',serif; font-style: italic; font-size: medium; text-align: center"></p>
+    <div class="card" style="align-content: center">
+        <div class="card-body">
+            <div class="card-title" id="workingStatus"
+                 style="color: chocolate; font-family: 'Times New Roman',serif; font-style: italic; font-size: x-large; text-align: center"></div>
+            <p class="card-text" id="workingStatusText"
+               style="color: black; font-family: 'Times New Roman',serif; font-style: italic; font-size: medium; text-align: center"></p>
+        </div>
     </div>
-</div>
 </div>
 
 <!--<div class="container-fluid row mh-100 no-gutters">-->
@@ -217,7 +227,7 @@
         ['manButton', 'Портал'],
         ['preAnn', 'Дерево без корней - дрова'],
         ['onWork', 'Данный контент находится в разработке'],
-        ['secondaryTitle', 'Родовая память']
+        ['secondaryTitle', 'Семейная память']
     ]);
     const langEn = new Map([
         ['langButton', '&nbsp;&#x1F1FA;&#x1F1F8;&nbsp;'],
@@ -234,29 +244,66 @@
         ['onWork', 'This content is under development.'],
         ['secondaryTitle', 'Memory of Mankind']
     ]);
-    let currentLang = (localStorage.getItem(`currentLang`)===null)?"ru":localStorage.getItem('currentLang');
+    const langBy = new Map([
+        ['langButton', '&nbsp;&#x1F1E7;&#x1F1FE;&nbsp;'],
+        ['mainTitle', 'Мемман'],
+        ['postAnn', 'Продкі сочаць за табой'],
+        ['langTabLabel', 'Мова'],
+        ['selectLang', 'Выбраць'],
+        ['serviceButton', 'Служба'],
+        ['aboutButton', 'Аб&nbsp;праекце'],
+        ['workingStatus', 'Мы выбачаемся'],
+        ['workingStatusText', 'Сайт часова недаступны - ідуць працы'],
+        ['manButton', 'Партал'],
+        ['preAnn', 'Дрэва без каранёў - дровы'],
+        ['onWork', 'Дадзены кантэнт знаходзіцца ў распрацоўцы.'],
+        ['secondaryTitle', 'Сямейная памяць']
+    ]);
+    let currentLang = (localStorage.getItem(`currentLang`) === null) ? "ru" : localStorage.getItem('currentLang');
     localStorage.setItem('callbackPage', '/free/page/front');
-    document.getElementById(`${currentLang}Loc`).checked=true;
+    document.getElementById(`${currentLang}Loc`).checked = true;
+
     function changeLang(lang) {
         let langMatrix;
-        currentLang=lang;
-        if (currentLang === 'ru') {
-            langMatrix = langRu;}
-        else {langMatrix = langEn;}
+        currentLang = lang;
+        switch (currentLang) {
+            case "by": {
+                langMatrix = langBy;
+                break;
+            }
+            case "en": {
+                langMatrix = langEn;
+                break;
+            }
+            default:
+                langMatrix = langRu;
+        }
         for (let langElement of langMatrix.keys()) {
-            if (document.getElementById(langElement)!==undefined&&document.getElementById(langElement)!==null) document.getElementById(langElement).innerHTML = langMatrix.get(langElement);
+            if (document.getElementById(langElement) !== undefined && document.getElementById(langElement) !== null) document.getElementById(langElement).innerHTML = langMatrix.get(langElement);
         }
         localStorage.setItem('currentLang', currentLang);
-        document.getElementById(`${currentLang}Loc`).checked=true;
+        document.getElementById(`${currentLang}Loc`).checked = true;
     }
+
     function changeLangMenu(lang) {
-        if (lang === 'ru') { document.getElementById('langTabLabel').innerHTML = langRu.get('langTabLabel');
-            document.getElementById('selectLang').innerHTML = langRu.get('selectLang');
+        switch (lang) {
+            case "en": {
+                document.getElementById('langTabLabel').innerHTML = langEn.get('langTabLabel');
+                document.getElementById('selectLang').innerHTML = langEn.get('selectLang');
+                break
             }
-        else {document.getElementById('langTabLabel').innerHTML = langEn.get('langTabLabel');
-            document.getElementById('selectLang').innerHTML = langEn.get('selectLang');
+            case "by": {
+                document.getElementById('langTabLabel').innerHTML = langBy.get('langTabLabel');
+                document.getElementById('selectLang').innerHTML = langBy.get('selectLang');
+                break
             }
+            default: {
+                document.getElementById('langTabLabel').innerHTML = langRu.get('langTabLabel');
+                document.getElementById('selectLang').innerHTML = langRu.get('selectLang');
+            }
+        }
     }
+
     changeLang(currentLang);
 </script>
 </body>

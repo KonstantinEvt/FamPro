@@ -1,5 +1,6 @@
 package ru.memman.repository;
 
+import ru.memman.entity.Contact;
 import ru.memman.entity.RealMen;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.NoResultException;
@@ -106,6 +107,24 @@ public class RealManRepository {
             realMen.forEach(x->entityManager.detach(x));
         } catch (RuntimeException e) {
             log.warn("users not detached");
+        }
+    }
+    @Transactional
+    public void updateAll(Collection<RealMen> users) {
+        try {
+            int count = 0;
+            for (RealMen realMen :
+                    users) {
+                count++;
+                if (count == 100) {
+                    entityManager.flush();
+                    entityManager.clear();
+                    count = 0;
+                }
+                entityManager.merge(realMen);
+            }
+        } catch (RuntimeException e) {
+            log.warn("pack of realMens not updated");
         }
     }
 }

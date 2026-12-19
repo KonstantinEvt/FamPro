@@ -21,29 +21,16 @@ public interface AbstractTranscripter {
 
     String getNotFound();
 
-    String getRequest();
-
     String getRequestExist();
 
     String getIncorrectRequest();
 
     String getRequestIsDone();
 
-    String getOut();
-
-    String getClose();
-
-    String empty();
-
-    Map<String, String> getMatrixOfChange();
-
     String getTextSubject(Subject subject);
 
     Map<String, String> getMatrixOfTextGeneration();
 
-    String getTextSwitchPosition(SwitchPosition switchPosition);
-
     String getAnd();
 
-    String getRelation(Relation relation);
 }

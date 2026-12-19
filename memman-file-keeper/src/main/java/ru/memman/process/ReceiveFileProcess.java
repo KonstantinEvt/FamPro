@@ -26,7 +26,8 @@ public class ReceiveFileProcess implements Consumer<Message<Directive>> {
     private final FileStorageService fileStorageService;
     private final DirectiveHolder directiveHolder;
 
-private final NameBucketHolder nameBucketHolder;
+    private final NameBucketHolder nameBucketHolder;
+
     public ReceiveFileProcess(BarrierInputPhotoHolder barrierInputPhotoHolder,
                               FileStorageService fileStorageService,
                               DirectiveHolder directiveHolder,
@@ -40,14 +41,14 @@ private final NameBucketHolder nameBucketHolder;
     @Override
     public void accept(Message<Directive> directiveMessage) {
         Directive directive = directiveMessage.getPayload();
-        Map<String,Map<String, byte[]>> placeHolder;
+        Map<String, Map<String, byte[]>> placeHolder;
         log.info("получена фото директива: {}", directive);
         String place = directive.getSwitchPosition().name().toLowerCase();
         switch (directive.getOperation()) {
             case ADD -> {
                 switch (directive.getSwitchPosition()) {
                     case PRIME -> placeHolder = barrierInputPhotoHolder.getPrimePictures();
-                    case LITTLE -> placeHolder= barrierInputPhotoHolder.getSmallPrimePictures();
+                    case LITTLE -> placeHolder = barrierInputPhotoHolder.getSmallPrimePictures();
                     case BIRTH -> placeHolder = barrierInputPhotoHolder.getBirthPictures();
                     case BURIAL -> placeHolder = barrierInputPhotoHolder.getBurialPictures();
                     default -> {
@@ -55,7 +56,7 @@ private final NameBucketHolder nameBucketHolder;
                         place = directive.getTokenUser();
                     }
                 }
-                placeHolder.putIfAbsent(directive.getTokenUser(),new HashMap<>());
+                placeHolder.putIfAbsent(directive.getTokenUser(), new HashMap<>());
                 if (placeHolder.get(directive.getTokenUser()).get(directive.getPerson()) != null) {
                     log.info("Выполняется сохранение файла на сервер MinIO...");
                     try {
@@ -66,31 +67,19 @@ private final NameBucketHolder nameBucketHolder;
                         log.error("Ошибка при сохранении файла на сервер MinIO.", e);
                     }
                     placeHolder.get(directive.getTokenUser()).remove(directive.getPerson());
-                } else{
+                } else {
                     directiveHolder.getDirectiveMap().putIfAbsent(directive.getTokenUser(), new ArrayList<>());
                     directiveHolder.getDirectiveMap().get(directive.getTokenUser()).add(directive);
-            }}
-            case REMOVE -> {
-
-                try {
-                    fileStorageService.deletePhoto(nameBucketHolder.getNameOfBucket(BucketCategory.PRIVATE, place, directive.getTokenUser()), directive.getPerson());
-                System.out.println("remove");
-                } catch (ServerException | InsufficientDataException | ErrorResponseException | IOException |
-                         NoSuchAlgorithmException | InvalidKeyException | InvalidResponseException |
-                         XmlParserException | InternalException e) {
-                    throw new RuntimeException(e);
                 }
-
+            }
+            case REMOVE -> {
+                    fileStorageService.deletePhoto(nameBucketHolder.getNameOfBucket(BucketCategory.PRIVATE, place, directive.getTokenUser()), directive.getPerson());
+                    System.out.println("remove");
             }
             case RENAME -> {
-                try {
-                    fileStorageService.renamePhoto(nameBucketHolder.getNameOfBucket(BucketCategory.PRIVATE, place, directive.getTokenUser()), directive.getTokenUser(), directive.getPerson());
+                fileStorageService.renamePhoto(nameBucketHolder.getNameOfBucket(BucketCategory.PRIVATE, place, directive.getTokenUser()), directive.getTokenUser(), directive.getPerson());
                 System.out.println("rename");
-                } catch (ServerException | InsufficientDataException | ErrorResponseException | IOException |
-                         NoSuchAlgorithmException | InvalidKeyException | InvalidResponseException |
-                         XmlParserException | InternalException e) {
-                    throw new RuntimeException(e);
-                }
+
             }
             default -> {
             }
